@@ -937,6 +937,24 @@ h1, .page-hero h1 { font-weight: 600; }
 .terms__list { margin: 10px 0 0 30px; padding-left: 18px; font-size: .9rem; color: var(--text); line-height: 1.6; }
 .terms__list li { margin-bottom: 4px; }
 .field input[readonly] { color: var(--muted); border-bottom-style: dashed; }
+/* Panfleto da formação (inscrição) */
+.course-flyer { display: grid; gap: 20px 28px; margin-bottom: 40px; padding: 20px; background: var(--offwhite); border-left: 2px solid var(--orange); }
+.course-flyer[hidden] { display: none; }
+.course-flyer__img { display: block; }
+.course-flyer__img img { display: block; width: 100%; height: auto; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
+.course-flyer__tag { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--orange-dark); font-weight: 500; }
+.course-flyer h3 { font-size: 1.4rem; margin: 6px 0 12px; }
+.course-flyer__facts { list-style: none; padding: 0; margin: 0 0 16px; font-size: .95rem; }
+.course-flyer__facts li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.course-flyer__facts strong { color: var(--green); font-weight: 500; }
+.course-flyer__prices { display: grid; gap: 10px; }
+.course-flyer__price { padding: 12px 16px; background: #fff; border-left: 2px solid var(--green); }
+.course-flyer__price span { display: block; font-size: .85rem; color: var(--muted); }
+.course-flyer__price strong { font-size: 1.35rem; color: var(--green); font-weight: 600; }
+.course-flyer__price--promo { border-left-color: var(--orange); }
+.course-flyer__price--promo strong { color: var(--orange-dark); }
+@media (min-width: 700px) { .course-flyer { grid-template-columns: minmax(220px, 280px) 1fr; align-items: start; } }
+
 .pay-price { margin: 10px 0 0; font-size: .95rem; color: var(--green); font-weight: 500; }
 .price-plans { width: 100%; border-collapse: collapse; margin: 6px 0 18px; font-size: .88rem; }
 .price-plans caption { text-align: left; font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--orange-dark); font-weight: 500; padding-bottom: 6px; }

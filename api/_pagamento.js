@@ -48,6 +48,22 @@ const PRECOS = {
   "Formação Privada – Plano Ouro (20h)": 260000,
 };
 
+/**
+ * Preços promocionais por data. Até à data "ate" (inclusive, hora de Luanda) aplica-se "valor";
+ * depois aplica-se o preço normal de PRECOS. O formulário mostra sempre os dois preços.
+ */
+const PROMOCOES = {
+  "IA – Claude": { valor: 130000, ate: "2026-12-04", ateTexto: "4 de dezembro de 2026" },
+};
+
+const hojeLuanda = () => new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10); // UTC+1
+
+/** Preço a cobrar hoje: o promocional se ainda estiver dentro do prazo, senão o normal. */
+function precoAtual(formacao, hoje = hojeLuanda()) {
+  const p = PROMOCOES[formacao];
+  return p && hoje <= p.ate ? p.valor : PRECOS[formacao];
+}
+
 const formatKz = (n) => (typeof n === "string" ? n : typeof n === "number" ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " Kz" : null);
 
 /** Conta para pagamento do ALUGUER DA SALA DE FORMAÇÃO (diferente da conta das formações). */
@@ -57,4 +73,4 @@ const SALA = {
   BANCO: "BAI",
 };
 
-module.exports = { IBAN, TITULAR, BANCO, PRECOS, formatKz, SALA };
+module.exports = { IBAN, TITULAR, BANCO, PRECOS, PROMOCOES, precoAtual, hojeLuanda, formatKz, SALA };

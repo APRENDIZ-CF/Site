@@ -13,7 +13,7 @@
  */
 const crypto = require("crypto");
 const { table, sendMail, mailConfigured, readBody, ADMIN_TO, EMAIL_RE } = require("./_mail");
-const { IBAN, TITULAR, BANCO, PRECOS, formatKz } = require("./_pagamento");
+const { IBAN, TITULAR, BANCO, PRECOS, PROMOCOES, precoAtual, hojeLuanda, formatKz } = require("./_pagamento");
 const { ficheiroValido, slug: slugify, guardarNaDrive } = require("./_ficheiros");
 
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem 0/O, 1/I para não confundir
@@ -31,9 +31,13 @@ const erro = (res, status, msg) => res.status(status).json({ ok: false, error: m
 module.exports = async (req, res) => {
   if (req.method === "GET") {
     const precos = {};
-    for (const k of Object.keys(PRECOS)) precos[k] = formatKz(PRECOS[k]);
+    for (const k of Object.keys(PRECOS)) precos[k] = formatKz(precoAtual(k));
+    const hoje = hojeLuanda(), promocoes = {};
+    for (const [k, p] of Object.entries(PROMOCOES)) {
+      promocoes[k] = { promo: formatKz(p.valor), normal: formatKz(PRECOS[k]), ate: p.ateTexto, ativa: hoje <= p.ate };
+    }
     res.setHeader("Cache-Control", "public, max-age=300");
-    return res.status(200).json({ ok: true, precos, iban: IBAN, titular: TITULAR, banco: BANCO });
+    return res.status(200).json({ ok: true, precos, promocoes, iban: IBAN, titular: TITULAR, banco: BANCO });
   }
   if (req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
@@ -47,7 +51,7 @@ module.exports = async (req, res) => {
   const formacao = s("formacao"), modalidade = s("modalidade", 40), tema = s("tema", 120);
   const documento = s("documento", 40), dataFormacao = s("data_formacao", 10), horario = s("horario", 60);
   const aceitaCancel = s("aceita_cancelamento", 5) === "Sim", aceitaRegras = s("aceita_regras", 5) === "Sim";
-  const hoje = new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10); // Luanda
+  const hoje = hojeLuanda();
   const fmtData = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split("-").reverse().join("/") : d);
   const plano = /^Formação Privada – Plano /.test(formacao);
 
@@ -71,7 +75,9 @@ module.exports = async (req, res) => {
   }
 
   const codigo = novoCodigo();
-  const valor = formatKz(PRECOS[formacao]) || "a confirmar";
+  const promo = PROMOCOES[formacao];
+  const valor = (formatKz(precoAtual(formacao, hoje)) || "a confirmar") +
+    (promo && hoje <= promo.ate ? ` (preço promocional até ${promo.ateTexto}; depois ${formatKz(PRECOS[formacao])})` : "");
   const slug = slugify(nome);
 
   const rows = [

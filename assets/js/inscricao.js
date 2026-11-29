@@ -54,14 +54,22 @@
   var curso = new URLSearchParams(location.search).get("curso");
   if (curso) Array.prototype.forEach.call(sel.options, function (o) { if (o.value === curso) sel.value = curso; });
 
-  var precos = null;
+  var precos = null, promocoes = {};
+  var flyers = form.parentNode.querySelectorAll(".course-flyer");
   function atualizar() {
+    Array.prototype.forEach.call(flyers, function (f) { f.hidden = f.getAttribute("data-curso") !== sel.value; });
+    var promo = promocoes[sel.value];
     var plano = /^Formação Privada – Plano /.test(sel.value);
     temaField.hidden = !plano; temaInput.disabled = !plano; temaInput.required = plano;
     var v = precos && sel.value ? precos[sel.value] : null;
     if (!sel.value || !precos) { precoEl.hidden = true; }
+    else if (promo && promo.ativa) {
+      precoEl.textContent = "Preço promocional até " + promo.ate + ": " + promo.promo + " · Após " + promo.ate + ": " + promo.normal;
+      precoEl.hidden = false;
+    }
     else { precoEl.textContent = "Valor (particulares): " + (v || "a confirmar"); precoEl.hidden = false; }
-    $('[data-pay="valor"]', payBox).textContent = !sel.value ? "Escolha a formação" : (v || "A confirmar (contacte-nos antes de pagar)");
+    $('[data-pay="valor"]', payBox).textContent = !sel.value ? "Escolha a formação" :
+      (v ? v + (promo && promo.ativa ? " (promoção até " + promo.ate + ")" : "") : "A confirmar (contacte-nos antes de pagar)");
   }
   sel.addEventListener("change", atualizar);
   atualizar();
@@ -70,6 +78,7 @@
     .then(function (j) {
       if (!j || !j.precos) return;
       precos = j.precos;
+      promocoes = j.promocoes || {};
       ["iban", "titular", "banco"].forEach(function (k) { $('[data-pay="' + k + '"]', payBox).textContent = j[k] || ""; });
       $('[data-pay-row="banco"]', payBox).hidden = !j.banco;
       atualizar();
