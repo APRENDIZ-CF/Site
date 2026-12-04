@@ -39,7 +39,7 @@ SITE = {
     "phone_link": "+244923353534",
     "whatsapp": "244923353534",                   # só dígitos, com indicativo
     # E-mail de contacto: lido da variável de ambiente SITE_EMAIL (ou GMAIL_USER), definida na Vercel.
-    "email": os.environ.get("SITE_EMAIL") or os.environ.get("GMAIL_USER") or "",
+    "email": os.environ.get("SITE_EMAIL") or os.environ.get("GMAIL_USER") or "jdsaprendiz@gmail.com",
     "facebook": "https://www.facebook.com/share/1EQHuuKDxi/?mibextid=wwXIfr",
     "youtube": "https://www.youtube.com/@Aprendiz_2021",
     "address": "Rua Cónego Manuel das Neves, Prédio 5, Porta 9 – Kinaxixi, Luanda",
@@ -211,6 +211,18 @@ PAGE_TMPL = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2394301341304347');
+fbq('track', 'PageView');
+</script>
 <title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{url}">
@@ -231,6 +243,9 @@ PAGE_TMPL = """<!doctype html>
 {jsonld}
 </head>
 <body>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=2394301341304347&ev=PageView&noscript=1"
+alt=""></noscript>
 {header}
 <main id="conteudo">
 {content}
