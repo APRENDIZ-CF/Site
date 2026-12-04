@@ -159,6 +159,10 @@
         });
       })
       .then(function () {
+        // Meta Pixel: registar apenas depois de a inscrição ser aceite pelo servidor.
+        if (typeof window.fbq === "function") {
+          window.fbq("track", "CompleteRegistration");
+        }
         $("#inscricao-form").hidden = true;
         var ok = $("#inscricao-ok"); ok.hidden = false; $("h2", ok).focus();
         window.scrollTo({ top: ok.getBoundingClientRect().top + window.scrollY - 140, behavior: "smooth" });
