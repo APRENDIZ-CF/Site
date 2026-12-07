@@ -38,8 +38,8 @@ SITE = {
     "phone": "+244 923 35 35 34",
     "phone_link": "+244923353534",
     "whatsapp": "244923353534",                   # só dígitos, com indicativo
-    # E-mail de contacto: lido da variável de ambiente SITE_EMAIL (ou GMAIL_USER), definida na Vercel.
-    "email": os.environ.get("SITE_EMAIL") or os.environ.get("GMAIL_USER") or "jdsaprendiz@gmail.com",
+    # E-mail de contacto mostrado no site (pode ser substituído pela variável de ambiente SITE_EMAIL).
+    "email": os.environ.get("SITE_EMAIL") or "geral@aprendiz2021.com",
     "facebook": "https://www.facebook.com/share/1EQHuuKDxi/?mibextid=wwXIfr",
     "youtube": "https://www.youtube.com/@Aprendiz_2021",
     "address": "Rua Cónego Manuel das Neves, Prédio 5, Porta 9 – Kinaxixi, Luanda",

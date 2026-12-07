@@ -5,7 +5,7 @@
  *
  * Configuração (palavras-passe, chaves): ficheiro aprendiz-config.php FORA de public_html,
  * ou, em alternativa, api/_config.php. Ver api/_config.exemplo.php. Nunca fazer commit desse ficheiro.
- *   CONTACT_TO          destinatário dos formulários (por omissão: GMAIL_USER / SMTP_USER)
+ *   CONTACT_TO          destinatário dos formulários (por omissão: geral@aprendiz2021.com)
  *   Opção A – Gmail:    GMAIL_USER + GMAIL_APP_PASSWORD (palavra-passe de aplicação Google)
  *   Opção B – SMTP:     SMTP_HOST, SMTP_PORT (465), SMTP_USER, SMTP_PASS, SMTP_FROM (ex.: e-mail da Hostinger)
  *   Opção C – Resend:   RESEND_API_KEY (+ opcional RESEND_FROM)
@@ -160,7 +160,7 @@ function guardar_na_drive(string $pasta, string $subpasta, array $ficheiros, str
 
 /* ---------- E-mail ---------- */
 
-function admin_to(): string { return cfg('CONTACT_TO') ?: cfg('GMAIL_USER') ?: cfg('SMTP_USER'); }
+function admin_to(): string { return cfg('CONTACT_TO') ?: 'geral@aprendiz2021.com'; }
 
 function mail_configurado(): bool {
   return admin_to() !== '' && (cfg('RESEND_API_KEY') !== '' || (cfg('GMAIL_USER') !== '' && cfg('GMAIL_APP_PASSWORD') !== '')

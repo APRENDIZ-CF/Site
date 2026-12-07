@@ -26,7 +26,7 @@ O plano Hostinger corre PHP (não Node.js), por isso os formulários têm versã
    - **Gmail**: `GMAIL_USER` = jdsaprendiz@gmail.com e `GMAIL_APP_PASSWORD` = palavra-passe de aplicação
      (Conta Google → Segurança → Verificação em 2 passos → Palavras-passe de aplicações).
    - **Resend**: `RESEND_API_KEY` (conta gratuita em resend.com criada com jdsaprendiz@gmail.com).
-   - Opcional: `CONTACT_TO` para mudar o destinatário (por omissão jdsaprendiz@gmail.com).
+   - Opcional: `CONTACT_TO` para mudar o destinatário (por omissão geral@aprendiz2021.com).
 3. Fazer *Redeploy* para as variáveis entrarem em vigor.
 
 Os três formulários (contacto, reserva de sala, agendar visita) enviam para `/api/contacto` (`api/contacto.js`), que manda um e-mail com todos os campos e "Responder a" o e-mail do cliente. Inclui proteção anti-spam (campo invisível).

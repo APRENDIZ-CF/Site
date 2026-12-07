@@ -2,7 +2,7 @@
  * Função serverless (Vercel) que recebe os formulários do site e envia-os por e-mail.
  *
  * Variáveis de ambiente (Vercel → Project → Settings → Environment Variables):
- *   CONTACT_TO          destinatário (por omissão: jdsaprendiz@gmail.com)
+ *   CONTACT_TO          destinatário (por omissão: geral@aprendiz2021.com)
  *   Opção A – Gmail:    GMAIL_USER + GMAIL_APP_PASSWORD (palavra-passe de aplicação Google)
  *   Opção B – Resend:   RESEND_API_KEY (+ opcional RESEND_FROM)
  */
@@ -44,7 +44,7 @@ module.exports = async (req, res) => {
     `<h2 style="font-family:Georgia,serif;color:#0D3A01">${esc(tipo)}</h2><table cellpadding="6" style="font-family:Arial,sans-serif;font-size:14px;border-collapse:collapse">` +
     rows.map(([k, v]) => `<tr><td style="color:#6B6B6B;vertical-align:top;border-bottom:1px solid #eee"><b>${esc(k)}</b></td><td style="border-bottom:1px solid #eee;white-space:pre-wrap">${esc(v)}</td></tr>`).join("") +
     "</table>";
-  const to = process.env.CONTACT_TO || "jdsaprendiz@gmail.com";
+  const to = process.env.CONTACT_TO || "geral@aprendiz2021.com";
 
   try {
     if (process.env.RESEND_API_KEY) {

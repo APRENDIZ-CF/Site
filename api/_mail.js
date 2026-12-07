@@ -6,7 +6,7 @@ const nodemailer = require("nodemailer");
 
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const ADMIN_TO = () => process.env.CONTACT_TO || "jdsaprendiz@gmail.com";
+const ADMIN_TO = () => process.env.CONTACT_TO || "geral@aprendiz2021.com";
 
 const mailConfigured = () => !!(process.env.RESEND_API_KEY || (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD));
 
