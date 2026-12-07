@@ -3,6 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2394301341304347');
+fbq('track', 'PageView');
+</script>
 <title>Sobre Nós | Aprendiz – Consultoria & Formação</title>
 <meta name="description" content="Desde 2021 no mercado, a Aprendiz é referência em consultoria e formação, com uma abordagem personalizada, inovadora e comprometida com o sucesso de cada cliente.">
 <link rel="canonical" href="https://aprendiz2021.com/sobre">
@@ -19,27 +31,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=dd3b1840fa">
+<link rel="stylesheet" href="assets/css/style.css?v=7c2694d7f0">
 
-<!-- Meta Pixel Code -->
-<script>
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2394301341304347');
-fbq('track', 'PageView');
-</script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=2394301341304347&ev=PageView&noscript=1"
-/></noscript>
-<!-- End Meta Pixel Code -->
 </head>
 <body>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=2394301341304347&ev=PageView&noscript=1"
+alt=""></noscript>
 <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
 <header class="site-header no-hero">
   <div class="container">
@@ -52,9 +50,8 @@ src="https://www.facebook.com/tr?id=2394301341304347&ev=PageView&noscript=1"
         <li><a href="index.html">Início</a></li>
         <li><a href="sobre.html" aria-current="page">Sobre</a></li>
         <li><a href="consultoria.html">Consultoria</a></li>
-        <li><a href="formacoes.html">Formações</a></li>
-        <li><a href="aluguer-sala.html">Aluguer de Sala</a></li>
-        <li><a href="escritorios.html">Escritórios</a></li>
+        <li class="has-sub"><a href="formacoes.html">Formações</a><button class="sub-toggle" type="button" aria-expanded="false" aria-controls="sub-formacoes" aria-label="Abrir submenu Formações"><svg viewBox="0 0 12 8" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button><ul class="subnav" id="sub-formacoes"><li><a href="formacoes.html">Formações Singulares</a></li><li><a href="formacoes-empresas.html">Formações Empresas</a></li><li><a href="formacoes-privadas.html">Formações Privadas</a></li></ul></li>
+        <li class="has-sub"><a href="aluguer.html">Aluguer</a><button class="sub-toggle" type="button" aria-expanded="false" aria-controls="sub-aluguer" aria-label="Abrir submenu Aluguer"><svg viewBox="0 0 12 8" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button><ul class="subnav" id="sub-aluguer"><li><a href="aluguer-sala.html">Sala de Formação</a></li><li><a href="escritorios.html">Escritórios</a></li></ul></li>
         <li><a href="contactos.html">Contactos</a></li>
       </ul>
     </nav>
@@ -75,9 +72,8 @@ src="https://www.facebook.com/tr?id=2394301341304347&ev=PageView&noscript=1"
       <li><a href="index.html">Início</a></li>
       <li><a href="sobre.html" aria-current="page">Sobre</a></li>
       <li><a href="consultoria.html">Consultoria</a></li>
-      <li><a href="formacoes.html">Formações</a></li>
-      <li><a href="aluguer-sala.html">Aluguer de Sala</a></li>
-      <li><a href="escritorios.html">Escritórios</a></li>
+      <li class="mm-has-sub"><a href="formacoes.html">Formações</a><ul class="mm-sub"><li><a href="formacoes.html">Formações Singulares</a></li><li><a href="formacoes-empresas.html">Formações Empresas</a></li><li><a href="formacoes-privadas.html">Formações Privadas</a></li></ul></li>
+      <li class="mm-has-sub"><a href="aluguer.html">Aluguer</a><ul class="mm-sub"><li><a href="aluguer-sala.html">Sala de Formação</a></li><li><a href="escritorios.html">Escritórios</a></li></ul></li>
       <li><a href="contactos.html">Contactos</a></li>
     </ol>
   </nav>
@@ -219,6 +215,6 @@ src="https://www.facebook.com/tr?id=2394301341304347&ev=PageView&noscript=1"
 </footer>
 <a class="wa-float" href="https://wa.me/244923353534?text=Ol%C3%A1%2C%20gostaria%20de%20saber%20mais%20sobre%20os%20servi%C3%A7os%20da%20Aprendiz." target="_blank" rel="noopener" aria-label="Falar connosco pelo WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3z"/><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg></a>
 
-<script src="assets/js/main.js?v=cbb82332b5" defer></script>
+<script src="assets/js/main.js?v=cbc2ca4c91" defer></script>
 </body>
 </html>

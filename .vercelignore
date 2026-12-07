@@ -1,3 +1,8 @@
 README.md
 node_modules
 apps-script
+api/*.php
+.htaccess
+build_hostinger.sh
+dist
+dist.zip

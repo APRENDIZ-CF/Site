@@ -1,0 +1,45 @@
+{
+  "_comentario": "Dados de pagamento das formações e da sala. EDITAR AQUI. Lido por api/_pagamento.js (Vercel) e api/_lib.php (Hostinger). PRECOS: valor para particulares em Kwanzas (número inteiro), texto (ex.: \"17.000 Kz / hora\") ou null (= valor a confirmar). PROMOCOES: até à data 'ate' (inclusive, hora de Luanda) aplica-se 'valor'.",
+  "IBAN": "AO06 0006 0000 3381 9362 3018 4",
+  "TITULAR": "Jandira Dias da Silva",
+  "BANCO": "BFA",
+  "PRECOS": {
+    "Excel Básico": 55000,
+    "Excel Intermédio": 70000,
+    "Excel Avançado": 90000,
+    "Power BI do Básico ao Intermédio": 100000,
+    "Power BI Avançado": 90000,
+    "IA – Claude": 150000,
+    "Análise de Dados I Aplicada ao Excel": 200000,
+    "Análise de Dados II Aplicada ao Excel": 250000,
+    "Estatística I": null,
+    "Estatística II": null,
+    "Contabilidade Básica": 55000,
+    "Contabilidade Intermédia": 70000,
+    "Contabilidade Avançada": 90000,
+    "Fiscalidade para Empreendedores": 30000,
+    "IRPS": 100000,
+    "IRPC": 150000,
+    "Processamento Salarial no Excel": 15000,
+    "Word Básico": 50000,
+    "Word Intermédio": 65000,
+    "Word Avançado": 85000,
+    "PowerPoint do Básico ao Intermédio": 90000,
+    "PowerPoint Avançado": 80000,
+    "Informática": 45000,
+    "Contabilidade para Empreendedores": 30000,
+    "Workshop Regime Jurídico das Facturas": 15000,
+    "Formação Privada – Plano Único (1h)": 15000,
+    "Formação Privada – Plano Bronze (10h)": 140000,
+    "Formação Privada – Plano Prata (15h)": 202500,
+    "Formação Privada – Plano Ouro (20h)": 260000
+  },
+  "PROMOCOES": {
+    "IA – Claude": { "valor": 130000, "ate": "2026-12-04", "ateTexto": "4 de dezembro de 2026" }
+  },
+  "SALA": {
+    "IBAN": "AO06 0040 0000 5681 0086 1011 4",
+    "TITULAR": "Aprendiz - Consultoria e Formação",
+    "BANCO": "BAI"
+  }
+}
