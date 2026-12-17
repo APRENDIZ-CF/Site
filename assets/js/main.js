@@ -156,6 +156,51 @@
     return !msg;
   }
 
+
+  /* ---- Aviso (pop-up) com os campos obrigatórios em falta ---- */
+  function nomeCampo(i) {
+    if (i.type === "checkbox") {
+      if (i.closest(".terms--q")) return "Condições da reserva (marque todas as caixas)";
+      if (i.closest(".consent")) return "Autorização para utilizarmos os seus dados (caixa no fim do formulário)";
+      var sp = i.closest("label") && i.closest("label").querySelector("span");
+      if (sp) return sp.textContent.replace(/:\s*$/, "").trim();
+    }
+    var l = i.id && document.querySelector('label[for="' + i.id + '"]');
+    if (!l) { var f = i.closest(".field"); l = f && f.querySelector("label"); }
+    var t = (l ? l.textContent : (i.getAttribute("aria-label") || i.name || "")).replace(/\*/g, "").replace(/\s+/g, " ").trim();
+    if (i.validity && !i.validity.valueMissing) t += " (verifique o formato)";
+    return t;
+  }
+  window.avisoCampos = function (inputs, extra) {
+    var nomes = (extra || []).slice();
+    inputs.forEach(function (i) {
+      var n = nomeCampo(i); if (n && nomes.indexOf(n) < 0) nomes.push(n);
+      var c = i.closest(".consent");
+      if (c) { c.classList.add("has-error"); i.addEventListener("change", function () { if (i.checked) c.classList.remove("has-error"); }, { once: true }); }
+    });
+    if (!nomes.length) return;
+    var old = document.querySelector(".aviso"); if (old) old.remove();
+    var back = document.createElement("div");
+    back.className = "aviso"; back.setAttribute("role", "alertdialog"); back.setAttribute("aria-modal", "true"); back.setAttribute("aria-labelledby", "aviso-t");
+    var box = document.createElement("div"); box.className = "aviso__box";
+    var h = document.createElement("h3"); h.id = "aviso-t"; h.textContent = "Faltam campos obrigatórios";
+    var p = document.createElement("p"); p.textContent = "Para enviar, preencha os seguintes campos (assinalados a vermelho):";
+    var ul = document.createElement("ul");
+    nomes.forEach(function (n) { var li = document.createElement("li"); li.textContent = n; ul.appendChild(li); });
+    var b = document.createElement("button"); b.type = "button"; b.className = "btn btn--primary"; b.textContent = "OK, vou preencher";
+    box.appendChild(h); box.appendChild(p); box.appendChild(ul); box.appendChild(b); back.appendChild(box);
+    document.body.appendChild(back);
+    var fechar = function () {
+      back.remove(); document.removeEventListener("keydown", esc);
+      var f = inputs[0]; if (f) { f.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(function () { f.focus({ preventScroll: true }); }, 300); }
+    };
+    var esc = function (e) { if (e.key === "Escape") fechar(); };
+    b.addEventListener("click", fechar);
+    back.addEventListener("click", function (e) { if (e.target === back) fechar(); });
+    document.addEventListener("keydown", esc);
+    b.focus();
+  };
+
   document.querySelectorAll("form[data-form]").forEach(function (form) {
     form.setAttribute("novalidate", "");
     var inputs = form.querySelectorAll("input, select, textarea");
@@ -165,9 +210,9 @@
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var ok = true, firstBad = null;
-      inputs.forEach(function (i) { if (!check(i)) { ok = false; firstBad = firstBad || i; } });
-      if (!ok) { firstBad.focus(); return; }
+      var bads = [];
+      inputs.forEach(function (i) { if (!check(i) && !i.closest(".hp-field")) bads.push(i); });
+      if (bads.length) { window.avisoCampos(bads); return; }
 
       var status = form.querySelector(".form-status");
       var btn = form.querySelector('[type="submit"]');

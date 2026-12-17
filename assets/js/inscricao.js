@@ -32,13 +32,13 @@
     return !msg;
   }
   function validate() {
-    var first = null;
+    var bads = [];
     form.querySelectorAll("input, select, textarea").forEach(function (i) {
       if (i.closest(".hp-field") || i.disabled) return;
-      if (!check(i) && !first) first = i;
+      if (!check(i)) bads.push(i);
     });
-    if (first) first.focus();
-    return !first;
+    if (bads.length) { if (window.avisoCampos) window.avisoCampos(bads); else bads[0].focus(); }
+    return !bads.length;
   }
   function status(msg) {
     var s = $(".form-status", form);

@@ -262,17 +262,21 @@
       e.preventDefault();
       var sel = selection();
       var err = form.querySelector(".booking__error");
-      if (!sel) { err.hidden = false; root.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-      var firstBad = null;
+      var bads = [];
       form.querySelectorAll("input:not([type=hidden]), select, textarea").forEach(function (i) {
         var f = i.closest(".field"); if (!f) return;
         var bad = !i.checkValidity();
         f.classList.toggle("has-error", bad);
         var out = f.querySelector(".error-msg");
         if (out) out.textContent = bad ? (i.type === "checkbox" ? "É necessário concordar para continuar." : i.validity.valueMissing ? "Este campo é obrigatório." : "Verifique o formato introduzido.") : "";
-        if (bad && !firstBad) firstBad = i;
+        if (bad && !i.closest(".hp-field")) bads.push(i);
       });
-      if (firstBad) { firstBad.focus(); return; }
+      if (!sel) err.hidden = false;
+      if (!sel || bads.length) {
+        if (window.avisoCampos) window.avisoCampos(bads, sel ? [] : ["Dia e horário (escolha no calendário acima)"]);
+        if (!sel && !bads.length) root.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
 
       var fd = new FormData(form);
       var horario = hhmm(sel.from) + " – " + hhmm(sel.to);
