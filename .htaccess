@@ -32,6 +32,9 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{DOCUMENT_ROOT}/$1.html -f
 RewriteRule ^(.+?)$ $1.html [L]
 
+# Área reservada (painel de reservas)
+RewriteRule ^painel$ api/reservas.php [L]
+
 # /api/contacto → api/contacto.php
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{DOCUMENT_ROOT}/api/$1.php -f

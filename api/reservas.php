@@ -16,10 +16,67 @@ header('X-Frame-Options: DENY');
 
 $m = metodo(['GET', 'POST']);
 $k = (string)($m === 'POST' ? ($_POST['k'] ?? '') : ($_GET['k'] ?? ''));
-if (!chave_valida($k)) {
-  http_response_code(403);
+$cookieOk = chave_valida((string)($_COOKIE['painel'] ?? ''));
+if (!chave_valida($k) && $cookieOk) $k = (string)$_COOKIE['painel'];
+
+function guardar_sessao(string $v, int $ate): void {
+  setcookie('painel', $v, ['expires' => $ate, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https', 'httponly' => true, 'samesite' => 'Lax']);
+}
+function senha_ficheiro(): string { return dados_dir() . '/painel-senha.txt'; }
+function senha_definida(): bool { return is_file(senha_ficheiro()) && trim((string)file_get_contents(senha_ficheiro())) !== ''; }
+
+/** Limita as tentativas de entrada: no máximo 8 erros em 15 minutos por endereço. */
+function tentativas(bool $registarErro = false): int {
+  $f = dados_dir() . '/painel-tentativas.json';
+  $ip = substr(hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? '')), 0, 16);
+  $d = is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : [];
+  $agora = time();
+  foreach ($d as $k => $l) { $d[$k] = array_values(array_filter($l, fn($t) => $t > $agora - 900)); if (!$d[$k]) unset($d[$k]); }
+  if ($registarErro) { $d[$ip][] = $agora; file_put_contents($f, json_encode($d), LOCK_EX); }
+  return count($d[$ip] ?? []);
+}
+
+function pagina_entrada(string $erro = '', string $info = ''): void {
   header('Content-Type: text/html; charset=utf-8');
-  echo '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Acesso negado</title><p style="font-family:Arial,sans-serif;padding:2rem">Ligação inválida. Abra o painel a partir do botão no e-mail de um pedido de reserva.</p>';
+  $definida = senha_definida();
+  echo '<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Área reservada – Aprendiz</title>'
+    . '<style>body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#F6F4EF;color:#1d1d1b}header{background:#0D3A01;color:#fff;padding:18px 20px}header h1{margin:0;font-family:Georgia,serif;font-size:22px}'
+    . 'main{max-width:420px;margin:40px auto;padding:0 16px}form{background:#fff;border:1px solid #e2ddd2;border-radius:8px;padding:22px}label{display:block;font-size:14px;margin-bottom:6px;font-weight:bold}'
+    . 'input{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border:1px solid #ccc;border-radius:4px}button{margin-top:14px;width:100%;font-size:16px;padding:12px;border:0;border-radius:4px;background:#1B7A2E;color:#fff;font-weight:bold;cursor:pointer}'
+    . '.msg{padding:10px 12px;border-radius:6px;margin:0 0 14px;font-size:14px}.erro{background:#FBE4E2;border:1px solid #E5A29C}.ok{background:#E3F1DD;border:1px solid #9CC58A}p{font-size:14px;line-height:1.5}a{color:#0D3A01}</style></head><body>'
+    . '<header><h1>Área reservada · Reservas da sala</h1></header><main>';
+  if ($erro !== '') echo '<div class="msg erro" role="alert">' . esc($erro) . '</div>';
+  if ($info !== '') echo '<div class="msg ok" role="status">' . esc($info) . '</div>';
+  if ($definida) {
+    echo '<form method="post" action="/painel"><label for="senha">Palavra-passe</label><input id="senha" type="password" name="senha" required autofocus autocomplete="current-password"><button>Entrar</button></form>'
+      . '<p>Esqueceu-se da palavra-passe? Abra o painel pelo botão de qualquer e-mail de pedido de reserva e defina uma nova no fim da página.</p>';
+  } else {
+    echo '<p><b>A palavra-passe ainda não foi definida.</b></p><p>Abra o painel pelo botão de um e-mail de pedido de reserva e, no fim da página, em <b>Acesso pelo site</b>, escolha a palavra-passe. Depois pode entrar sempre aqui, em <b>aprendiz2021.com/painel</b>.</p>';
+  }
+  echo '<p><a href="/">← Voltar ao site</a></p></main></body></html>';
+}
+
+if ($m === 'GET' && isset($_GET['sair'])) {
+  guardar_sessao('', time() - 3600);
+  pagina_entrada('', 'Saiu do painel.');
+  exit;
+}
+if (!chave_valida($k)) {
+  if ($m === 'POST' && isset($_POST['senha'])) {
+    if (tentativas() >= 8) { http_response_code(429); pagina_entrada('Demasiadas tentativas. Aguarde 15 minutos e tente de novo.'); exit; }
+    $hash = senha_definida() ? trim((string)file_get_contents(senha_ficheiro())) : '';
+    if ($hash !== '' && password_verify((string)$_POST['senha'], $hash)) {
+      guardar_sessao(chave_painel(), time() + 12 * 3600);
+      header('Location: /painel', true, 303);
+      exit;
+    }
+    tentativas(true);
+    sleep(1);
+    http_response_code(401);
+    pagina_entrada('Palavra-passe errada.');
+    exit;
+  }
+  pagina_entrada($k !== '' ? 'Ligação inválida ou antiga. Entre com a palavra-passe.' : '');
   exit;
 }
 
@@ -89,6 +146,12 @@ if ($m === 'POST') {
           return ['Horário bloqueado: ' . data_pt($data) . " das $ini às $fim.", 'ok'];
         });
       }
+    } elseif ($acao === 'senha') {
+      $s1 = (string)($_POST['senha1'] ?? ''); $s2 = (string)($_POST['senha2'] ?? '');
+      if (mb_strlen($s1) < 8) [$msg, $tipoMsg] = ['A palavra-passe tem de ter pelo menos 8 caracteres.', 'erro'];
+      elseif ($s1 !== $s2) [$msg, $tipoMsg] = ['As duas palavras-passe não são iguais.', 'erro'];
+      elseif (file_put_contents(senha_ficheiro(), password_hash($s1, PASSWORD_DEFAULT), LOCK_EX) === false) [$msg, $tipoMsg] = ['Não foi possível guardar a palavra-passe.', 'erro'];
+      else { @chmod(senha_ficheiro(), 0600); [$msg, $tipoMsg] = ['Palavra-passe guardada. A partir de agora pode entrar em aprendiz2021.com/painel.', 'ok']; $id = ''; }
     } else {
       [$msg, $tipoMsg] = ['Ação desconhecida.', 'erro'];
     }
@@ -96,7 +159,7 @@ if ($m === 'POST') {
     registar('Erro no painel de reservas: ' . $e->getMessage());
     [$msg, $tipoMsg] = ['Ocorreu um erro. Tente novamente.', 'erro'];
   }
-  header('Location: /api/reservas?' . http_build_query(['k' => $k, 'id' => $id, 'msg' => $msg, 't' => $tipoMsg]) . '#r-' . rawurlencode($id), true, 303);
+  header('Location: ' . ($cookieOk ? '/painel?' . http_build_query(['id' => $id, 'msg' => $msg, 't' => $tipoMsg]) : '/api/reservas?' . http_build_query(['k' => $k, 'id' => $id, 'msg' => $msg, 't' => $tipoMsg])) . '#r-' . rawurlencode($id), true, 303);
   exit;
 }
 
@@ -198,6 +261,18 @@ header('Content-Type: text/html; charset=utf-8');
   </fieldset>
 </form>
 <?= seccao('Histórico (últimos 60 dias e anuladas)', $hist, 'Sem histórico.', $k, $destaque, $NOMES) ?>
+<h2 id="r-acesso">Acesso pelo site</h2>
+<p class="hint">Pode abrir este painel em qualquer altura em <b>aprendiz2021.com/painel</b> (também há a ligação <b>Área reservada</b> no fundo do site), com uma palavra-passe. <?= senha_definida() ? 'A palavra-passe já está definida; para a mudar, escreva uma nova.' : '<b>Ainda não há palavra-passe: defina-a aqui.</b>' ?></p>
+<form method="post">
+  <fieldset>
+    <input type="hidden" name="k" value="<?= esc($k) ?>"><input type="hidden" name="acao" value="senha">
+    <label>Nova palavra-passe <input type="password" name="senha1" required minlength="8" autocomplete="new-password"></label>
+    <label>Repita <input type="password" name="senha2" required minlength="8" autocomplete="new-password"></label>
+    <div class="a"><button class="ok">Guardar palavra-passe</button></div>
+    <p class="hint">Pelo menos 8 caracteres. Não use a mesma palavra-passe do e-mail.</p>
+  </fieldset>
+</form>
+<?php if ($cookieOk): ?><p><a href="/painel?sair=1">Sair do painel</a></p><?php endif; ?>
 </main>
 </body>
 </html>
