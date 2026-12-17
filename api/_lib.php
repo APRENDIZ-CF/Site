@@ -185,6 +185,16 @@ function texto_linhas(array $linhas): string { return implode("\n", array_map(fn
  * Lança exceção em caso de falha.
  */
 function enviar_mail(array $m): void {
+  // Anexa sempre uma cópia do texto do e-mail em PDF, para arquivo (sem as ligações privadas do painel)
+  if (($m['pdf'] ?? true) !== false) {
+    try {
+      require_once __DIR__ . '/_pdf.php';
+      $txt = preg_replace('/^.*\/api\/reservas\?k=.*$\R?/m', '', $m['text']);
+      $quando = gmdate('d/m/Y H:i', time() + 3600);
+      $m['attachments'] = array_merge([['filename' => (slug($m['subject']) ?: 'mensagem') . '.pdf', 'contentType' => 'application/pdf',
+        'content' => base64_encode(pdf_do_email($m['subject'], trim($txt), $quando))]], $m['attachments'] ?? []);
+    } catch (Throwable $e) { registar('PDF não gerado: ' . $e->getMessage()); }
+  }
   $anexos = $m['attachments'] ?? [];
   if (cfg('RESEND_API_KEY') !== '') {
     $dados = [
