@@ -4,3 +4,5 @@ dist
 dist.zip
 api/_config.php
 aprendiz-config.php
+aprendiz-dados/
+api/_dados/
