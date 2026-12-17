@@ -90,7 +90,7 @@
       var label = longDate(date);
       if (st === "disabled") { b.disabled = true; }
       else if (st === "full") { b.classList.add("is-full"); b.setAttribute("aria-disabled", "true"); label += " — esgotado"; }
-      else if (st === "partial") { b.classList.add("is-partial"); label += " — parcialmente ocupado"; }
+      // dias só com algumas horas ocupadas aparecem como livres (as horas ocupadas só se veem ao escolher o dia)
       else { label += " — disponível"; }
       if (date === TODAY) b.classList.add("is-today");
       if (date === state.date) { b.classList.add("is-selected"); b.setAttribute("aria-pressed", "true"); }
