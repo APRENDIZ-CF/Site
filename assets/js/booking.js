@@ -184,7 +184,7 @@
     var err = form && form.querySelector(".booking__error"); if (err) err.hidden = true;
   }
 
-  /* ---- Ocupação (Google Calendar via /api/ocupacao) ---- */
+  /* ---- Ocupação (reservas confirmadas, via /api/ocupacao) ---- */
   function loadBusy() {
     return fetch("/api/ocupacao", { headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : { busy: [] }; })
@@ -311,7 +311,8 @@
         })
         .then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (j) {
-            if (!r.ok || !j.ok) { var e3 = new Error(j.error || ""); e3.local = r.status === 400 || r.status === 413; throw e3; }
+            if (r.status === 409) { loadBusy().then(function () { renderCalendar(); renderSlots(); }); }
+            if (!r.ok || !j.ok) { var e3 = new Error(j.error || ""); e3.local = r.status === 400 || r.status === 409 || r.status === 413; throw e3; }
           });
         })
         .then(function () {

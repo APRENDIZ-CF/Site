@@ -2,10 +2,12 @@
 /**
  * Pedido de reserva da sala de formação (versão PHP de reserva.js).
  * GET  /api/reserva → dados bancários da conta da sala.
- * POST /api/reserva → e-mail à Aprendiz (anexos + botões Confirmar/Anular) e cópia ao cliente.
+ * POST /api/reserva → guarda o pedido (pendente), e-mail à Aprendiz (anexos + botões Confirmar/Anular) e cópia ao cliente.
+ * Horários já confirmados são recusados (409).
  */
 define('APRENDIZ_API', true);
 require __DIR__ . '/_lib.php';
+require __DIR__ . '/_reservas.php';
 
 $SALA = pagamento()['SALA'];
 
@@ -33,6 +35,7 @@ if ($telefone === '') erro(400, 'O telefone é obrigatório.');
 if ($data === '' || $horario === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataIso) || !preg_match('/^\d{2}:\d{2}$/', $inicio) || !preg_match('/^\d{2}:\d{2}$/', $fim)) {
   erro(400, 'Escolha o dia e o horário no calendário.');
 }
+if ($inicio >= $fim || $inicio < '08:00' || $fim > '20:00' || $dataIso < $hoje) erro(400, 'Escolha um dia e um horário válidos no calendário.');
 for ($i = 1; $i <= count($CLAUSULAS); $i++) {
   if (campo($b, "aceita_$i", 5) !== 'Sim') erro(400, 'É necessário concordar com todas as condições.');
 }
@@ -61,24 +64,28 @@ $anexos = [
 ];
 $nota = 'A Aprendiz vai confirmar a disponibilidade da sala e enviar a confirmação da reserva por e-mail.';
 
-// Botões Confirmar / Anular: ligações assinadas (HMAC com DRIVE_UPLOAD_TOKEN) para o Apps Script
-$botoes = null;
-$url = cfg('DRIVE_UPLOAD_URL'); $token = cfg('DRIVE_UPLOAD_TOKEN');
-if ($url !== '' && $token !== '') {
-  $p = ['id' => bin2hex(random_bytes(5)), 'data' => $dataIso, 'inicio' => $inicio, 'fim' => $fim, 'nome' => mb_substr($nome, 0, 80), 'email' => $email];
-  $link = function (string $acao) use ($p, $url, $token): string {
-    $sig = hash_hmac('sha256', implode('|', [$acao, $p['id'], $p['data'], $p['inicio'], $p['fim'], $p['nome'], $p['email']]), $token);
-    return $url . '?' . http_build_query(['acao' => $acao] + $p + ['sig' => $sig]);
-  };
-  $botoes = ['confirmar' => $link('confirmar'), 'anular' => $link('anular')];
+// Guarda o pedido como pendente; recusa se o horário já estiver confirmado para outra pessoa
+$id = novo_id();
+try {
+  $ocupada = reservas(function (array &$lista) use ($id, $dataIso, $inicio, $fim, $nome, $empresa, $email, $telefone, $data, $horario, $valor, $mensagem) {
+    if (conflito($lista, $dataIso, $inicio, $fim)) return true;
+    $agora = gmdate('Y-m-d H:i', time() + 3600);
+    $lista[] = ['id' => $id, 'estado' => 'pendente', 'tipo' => 'pedido', 'data' => $dataIso, 'inicio' => $inicio, 'fim' => $fim,
+      'nome' => $nome, 'empresa' => $empresa, 'email' => $email, 'telefone' => $telefone, 'data_txt' => $data, 'horario' => $horario,
+      'valor' => $valor, 'mensagem' => $mensagem, 'criado' => $agora, 'alterado' => $agora];
+    return false;
+  });
+} catch (Throwable $e) {
+  registar('Erro ao guardar a reserva: ' . $e->getMessage());
+  erro(500, 'Não foi possível registar a reserva.');
 }
-$htmlBotoes = $botoes
-  ? '<p style="font-family:Arial,sans-serif;font-size:15px;margin:24px 0 8px"><b>Depois de verificar a disponibilidade e o pagamento:</b></p>'
-    . '<p><a href="' . esc($botoes['confirmar']) . '" style="display:inline-block;background:#0D3A01;color:#fff;padding:12px 22px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;border-radius:4px">✅ Confirmar reserva</a>&nbsp;&nbsp;'
-    . '<a href="' . esc($botoes['anular']) . '" style="display:inline-block;background:#B3261E;color:#fff;padding:12px 22px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;border-radius:4px">❌ Anular reserva</a></p>'
-    . '<p style="font-family:Arial,sans-serif;font-size:13px;color:#6B6B6B">Confirmar marca o horário como ocupado no calendário do site e avisa o cliente por e-mail. Anular liberta o horário (use-o se a reserva já tinha sido confirmada).</p>'
-  : '<p style="font-family:Arial,sans-serif;font-size:13px;color:#6B6B6B">(Os botões Confirmar/Anular aparecem quando o script da Google estiver configurado.)</p>';
-$textoBotoes = $botoes ? "\n\nConfirmar reserva: {$botoes['confirmar']}\nAnular reserva: {$botoes['anular']}" : '';
+if ($ocupada) erro(409, 'Este horário já foi reservado por outra pessoa. Escolha outro horário no calendário.');
+
+$botoes = ['confirmar' => url_painel($id), 'anular' => url_painel($id)];
+$htmlBotoes = '<p style="font-family:Arial,sans-serif;font-size:15px;margin:24px 0 8px"><b>Depois de verificar a disponibilidade e o pagamento:</b></p>'
+    . '<p><a href="' . esc($botoes['confirmar']) . '" style="display:inline-block;background:#0D3A01;color:#fff;padding:12px 22px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;border-radius:4px">Confirmar ou anular esta reserva</a></p>'
+    . '<p style="font-family:Arial,sans-serif;font-size:13px;color:#6B6B6B">Abre o painel de reservas do site. Confirmar marca o horário como ocupado no calendário (ninguém mais o pode reservar) e avisa o cliente por e-mail. Anular liberta o horário.</p>';
+$textoBotoes = "\n\nConfirmar ou anular esta reserva: {$botoes['confirmar']}";
 $corpoTexto = texto_linhas($linhas);
 
 try {
@@ -90,6 +97,7 @@ try {
   ]);
 } catch (Throwable $e) {
   registar('Erro ao enviar e-mail de reserva: ' . $e->getMessage());
+  try { reservas(function (array &$l) use ($id) { $l = array_values(array_filter($l, fn($r) => $r['id'] !== $id)); }); } catch (Throwable) {}
   erro(502, 'Falha no envio.');
 }
 // Cópia para o cliente (sem anexos e sem botões); não bloqueia o pedido se falhar

@@ -1,12 +1,13 @@
 <?php
 /**
  * GET /api/ocupacao – horários ocupados da sala de formação (versão PHP de ocupacao.js).
- * Fontes: Apps Script (DRIVE_UPLOAD_URL, reservas confirmadas) e/ou calendário iCal (GCAL_ICS_URL).
+ * Fontes: reservas confirmadas no próprio servidor (api/_reservas.php), Apps Script (DRIVE_UPLOAD_URL, reservas confirmadas) e/ou calendário iCal (GCAL_ICS_URL).
  * Resposta: { configured, busy: [{ date: "YYYY-MM-DD", start: "HH:MM", end: "HH:MM" }] } em hora de Luanda.
  * Nota: no iCal só são lidos eventos simples; eventos repetidos (RRULE) são ignorados nesta versão.
  */
 define('APRENDIZ_API', true);
 require __DIR__ . '/_lib.php';
+require __DIR__ . '/_reservas.php';
 
 metodo(['GET']);
 const TZ_OFFSET = 3600;              // Luanda = UTC+1
@@ -75,11 +76,11 @@ function ocupado_script(string $url): array {
     && preg_match('/^\d{2}:\d{2}$/', (string)($b['end'] ?? ''))));
 }
 
-$cache = 'public, max-age=30';
+$cache = 'no-store';
 $ics = cfg('GCAL_ICS_URL'); $script = cfg('DRIVE_UPLOAD_URL');
-if ($ics === '' && $script === '') responder(200, ['configured' => false, 'busy' => []], $cache);
 
 $busy = []; $falhou = false;
+try { $busy = ocupado_local(); } catch (Throwable $e) { registar('Erro ao ler as reservas: ' . $e->getMessage()); $falhou = true; }
 if ($script !== '') {
   try { $busy = array_merge($busy, ocupado_script($script)); } catch (Throwable $e) { registar('Erro ao ler o calendário (Apps Script): ' . $e->getMessage()); $falhou = true; }
 }
