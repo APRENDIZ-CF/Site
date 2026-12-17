@@ -173,11 +173,38 @@ header('Content-Type: text/html; charset=utf-8');
   fieldset label{display:inline-block;margin:4px 10px 8px 0;font-size:14px}
   input{font-size:15px;padding:6px;border:1px solid #ccc;border-radius:4px}
   .hint{font-size:13px;color:#6B6B6B}
+  .acao{background:#fff;border:2px solid #1B7A2E;border-radius:8px;padding:16px 18px;margin:16px 0}
+  .acao.anular{border-color:#C62828}
+  .acao h2{margin-top:0}
+  button.big{font-size:17px;padding:14px 22px;width:100%;max-width:360px}
+  button.nofill{background:#C62828;color:#fff}
+  button.ok{background:#1B7A2E}
 </style>
 </head>
 <body>
 <header><h1>Reservas da sala de formação</h1><p>Painel interno da Aprendiz · não partilhe esta ligação</p></header>
 <main>
+<?php
+$pedida = (string)($_GET['acao'] ?? '');
+$alvoR = null;
+if (($pedida === 'confirmar' || $pedida === 'anular') && $msg === '') foreach ($lista as $x) if ($x['id'] === $destaque) $alvoR = $x;
+if ($alvoR):
+  $quando = data_pt($alvoR['data']) . ' · ' . $alvoR['inicio'] . ' – ' . $alvoR['fim'];
+  $ja = ($pedida === 'confirmar' && $alvoR['estado'] === 'confirmada') || ($pedida === 'anular' && $alvoR['estado'] === 'anulada');
+?>
+<section class="acao <?= $pedida ?>">
+  <h2><?= $pedida === 'confirmar' ? 'Confirmar esta reserva?' : 'Anular esta reserva?' ?></h2>
+  <p class="n"><b><?= esc($quando) ?></b><br><?= esc($alvoR['nome']) ?><?= $alvoR['empresa'] ? ' · ' . esc($alvoR['empresa']) : '' ?><?= $alvoR['valor'] ? ' · ' . esc($alvoR['valor']) : '' ?></p>
+  <?php if ($ja): ?>
+    <p>Esta reserva já está <?= $pedida === 'confirmar' ? 'confirmada' : 'anulada' ?>. Não é preciso fazer nada.</p>
+  <?php else: ?>
+    <form method="post"><input type="hidden" name="k" value="<?= esc($k) ?>"><input type="hidden" name="id" value="<?= esc($alvoR['id']) ?>">
+      <button name="acao" value="<?= $pedida ?>" class="<?= $pedida === 'confirmar' ? 'ok' : 'nofill' ?> big"><?= $pedida === 'confirmar' ? '✔ Sim, confirmar reserva' : '✖ Sim, anular reserva' ?></button>
+    </form>
+    <p class="hint"><?= $pedida === 'confirmar' ? 'O horário fica ocupado no calendário do site' : 'O horário volta a ficar livre no calendário do site' ?><?= ($alvoR['tipo'] ?? '') === 'pedido' && $alvoR['email'] ? ' e o cliente recebe um e-mail a informar.' : '.' ?></p>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 <?php if ($msg !== ''): ?><div class="msg <?= $tMsg ?>" role="status"><?= esc($msg) ?></div><?php endif; ?>
 <p class="hint">Só as reservas <b>confirmadas</b> (e os horários bloqueados) aparecem como ocupados no calendário do site e não podem ser reservados por mais ninguém.</p>
 <?= seccao('Pedidos por confirmar', $pend, 'Não há pedidos à espera de confirmação.', $k, $destaque, $NOMES) ?>

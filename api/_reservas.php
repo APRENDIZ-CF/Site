@@ -39,8 +39,9 @@ function segredo(): string {
 
 function chave_painel(): string { return substr(hash_hmac('sha256', 'painel-reservas', segredo()), 0, 40); }
 function chave_valida(string $k): bool { return $k !== '' && hash_equals(chave_painel(), $k); }
-function url_painel(string $id = ''): string {
-  return 'https://aprendiz2021.com/api/reservas?k=' . chave_painel() . ($id !== '' ? '&id=' . rawurlencode($id) . '#r-' . rawurlencode($id) : '');
+function url_painel(string $id = '', string $acao = ''): string {
+  return 'https://aprendiz2021.com/api/reservas?k=' . chave_painel() . ($id !== '' ? '&id=' . rawurlencode($id) : '')
+    . ($acao !== '' ? '&acao=' . rawurlencode($acao) : '') . ($id !== '' && $acao === '' ? '#r-' . rawurlencode($id) : '');
 }
 
 /** Lê e (opcionalmente) altera a lista de reservas com bloqueio exclusivo. $fn recebe &$lista e devolve o resultado. */
