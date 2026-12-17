@@ -81,15 +81,7 @@ try {
 }
 if ($ocupada) erro(409, 'Este horário já foi reservado por outra pessoa. Escolha outro horário no calendário.');
 
-$botoes = ['confirmar' => url_painel($id, 'confirmar'), 'anular' => url_painel($id, 'anular')];
-$htmlBotoes = '<p style="font-family:Arial,sans-serif;font-size:15px;margin:24px 0 10px"><b>Depois de verificar a disponibilidade e o pagamento:</b></p>'
-    . '<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>'
-    . '<td style="padding:0 12px 10px 0"><a href="' . esc($botoes['confirmar']) . '" style="display:inline-block;background:#1B7A2E;color:#fff;padding:14px 26px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:15px;border-radius:4px">&#10004; Confirmar</a></td>'
-    . '<td style="padding:0 0 10px 0"><a href="' . esc($botoes['anular']) . '" style="display:inline-block;background:#C62828;color:#fff;padding:14px 26px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:15px;border-radius:4px">&#10006; Anular</a></td>'
-    . '</tr></table>'
-    . '<p style="font-family:Arial,sans-serif;font-size:13px;color:#6B6B6B">Em ambos os casos o cliente recebe um e-mail a informar. Confirmar marca o horário como ocupado no calendário do site (ninguém mais o pode reservar). Anular liberta o horário.</p>'
-    . '<p style="font-family:Arial,sans-serif;font-size:13px"><a href="' . esc(url_painel($id)) . '" style="color:#0D3A01">Ver todas as reservas</a></p>';
-$textoBotoes = "\n\nConfirmar esta reserva: {$botoes['confirmar']}\nAnular esta reserva: {$botoes['anular']}";
+[$htmlBotoes, $textoBotoes] = botoes_email($id, 'Em ambos os casos o cliente recebe um e-mail a informar. Confirmar marca o horário como ocupado no calendário do site (ninguém mais o pode reservar). Anular liberta o horário.');
 $corpoTexto = texto_linhas($linhas);
 
 try {

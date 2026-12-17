@@ -135,16 +135,29 @@ if ($m === 'POST') {
       if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) || !preg_match('/^\d{2}:\d{2}$/', $ini) || !preg_match('/^\d{2}:\d{2}$/', $fim) || $ini >= $fim) {
         [$msg, $tipoMsg] = ['Indique o dia e as horas de início e fim (o fim tem de ser depois do início).', 'erro'];
       } else {
-        $id = novo_id();
-        [$msg, $tipoMsg] = reservas(function (array &$l) use ($id, $data, $ini, $fim, $nota) {
+        $id = novo_id(); $nova = null;
+        [$msg, $tipoMsg, $nova] = reservas(function (array &$l) use ($id, $data, $ini, $fim, $nota) {
           $c = conflito($l, $data, $ini, $fim);
-          if ($c) return ['Esse horário já está ocupado pela reserva de ' . $c['nome'] . " ({$c['inicio']} – {$c['fim']}).", 'erro'];
+          if ($c) return ['Esse horário já está ocupado pela reserva de ' . $c['nome'] . " ({$c['inicio']} – {$c['fim']}).", 'erro', null];
           $agora = gmdate('Y-m-d H:i', time() + 3600);
-          $l[] = ['id' => $id, 'estado' => 'confirmada', 'tipo' => 'bloqueio', 'data' => $data, 'inicio' => $ini, 'fim' => $fim,
-            'nome' => $nota !== '' ? $nota : 'Bloqueado pela Aprendiz', 'empresa' => '', 'email' => '', 'telefone' => '',
+          $r = ['id' => $id, 'estado' => 'pendente', 'tipo' => 'bloqueio', 'data' => $data, 'inicio' => $ini, 'fim' => $fim,
+            'nome' => $nota !== '' ? $nota : 'Reserva marcada pela Aprendiz', 'empresa' => '', 'email' => '', 'telefone' => '',
             'data_txt' => '', 'horario' => '', 'valor' => '', 'mensagem' => '', 'criado' => $agora, 'alterado' => $agora];
-          return ['Horário bloqueado: ' . data_pt($data) . " das $ini às $fim.", 'ok'];
+          $l[] = $r;
+          return ['Reserva registada como "por confirmar": ' . data_pt($data) . " das $ini às $fim. Confirme-a aqui ou no e-mail enviado para " . admin_to() . '; só depois fica ocupada no calendário do site.', 'ok', $r];
         });
+        if ($nova) {
+          $linhas = [['Dia', data_pt($data)], ['Horário', "$ini – $fim"], ['Descrição', $nova['nome']], ['Estado', 'Por confirmar'], ['Origem', 'Marcada na Área reservada do site']];
+          [$hb, $tb] = botoes_email($id, 'Confirmar marca o horário como ocupado no calendário do site (ninguém mais o pode reservar). Anular liberta o horário.');
+          try {
+            enviar_mail(['to' => admin_to(), 'subject' => 'Reserva de sala – ' . data_pt($data) . ", $ini – $fim – " . $nova['nome'],
+              'text' => texto_linhas($linhas) . $tb . "\n\n" . RODAPE_TEXTO,
+              'html' => tabela('Reserva da sala marcada na Área reservada', $linhas) . $hb . RODAPE_HTML]);
+          } catch (Throwable $e) {
+            registar('Erro ao enviar e-mail da reserva ' . $id . ': ' . $e->getMessage());
+            $msg .= ' (Não foi possível enviar o e-mail; pode confirmar aqui no painel.)';
+          }
+        }
       }
     } elseif ($acao === 'senha') {
       $s1 = (string)($_POST['senha1'] ?? ''); $s2 = (string)($_POST['senha2'] ?? '');
@@ -178,7 +191,7 @@ $NOMES = ['pendente' => 'Por confirmar', 'confirmada' => 'Confirmada', 'anulada'
 function cartao(array $r, string $k, string $destaque, array $NOMES): string {
   $quando = data_pt($r['data']) . ' · ' . $r['inicio'] . ' – ' . $r['fim'];
   $h = '<article id="r-' . esc($r['id']) . '" class="c ' . esc($r['estado']) . ($r['id'] === $destaque ? ' alvo' : '') . '">';
-  $h .= '<div class="top"><strong>' . esc($quando) . '</strong><span class="b">' . esc($r['tipo'] === 'bloqueio' && $r['estado'] === 'confirmada' ? 'Bloqueado' : $NOMES[$r['estado']]) . '</span></div>';
+  $h .= '<div class="top"><strong>' . esc($quando) . '</strong><span class="b">' . esc($NOMES[$r['estado']]) . '</span></div>';
   $h .= '<p class="n">' . esc($r['nome']) . ($r['empresa'] ? ' · ' . esc($r['empresa']) : '') . '</p>';
   $det = [];
   if ($r['telefone']) $det[] = '<a href="tel:' . esc(preg_replace('/[^\d+]/', '', $r['telefone'])) . '">' . esc($r['telefone']) . '</a>';
@@ -190,7 +203,7 @@ function cartao(array $r, string $k, string $destaque, array $NOMES): string {
   $bt = '';
   $form = fn($acao, $txt, $cls, $conf) => '<form method="post" onsubmit="return confirm(' . esc(json_encode($conf, JSON_UNESCAPED_UNICODE)) . ')"><input type="hidden" name="k" value="' . esc($k) . '"><input type="hidden" name="id" value="' . esc($r['id']) . '"><button name="acao" value="' . $acao . '" class="' . $cls . '">' . $txt . '</button></form>';
   if ($r['estado'] !== 'confirmada' && $r['data'] >= hoje_luanda()) $bt .= $form('confirmar', 'Confirmar reserva', 'ok', "Confirmar a reserva de {$r['nome']} ($quando)? O horário fica ocupado no site" . ($r['tipo'] === 'pedido' ? ' e o cliente recebe um e-mail.' : '.'));
-  if ($r['estado'] !== 'anulada') $bt .= $form('anular', $r['tipo'] === 'bloqueio' ? 'Desbloquear' : 'Anular', 'no', "Anular ($quando)? O horário volta a ficar livre" . ($r['tipo'] === 'pedido' ? ' e o cliente recebe um e-mail.' : '.'));
+  if ($r['estado'] !== 'anulada') $bt .= $form('anular', 'Anular', 'no', "Anular ($quando)? O horário volta a ficar livre" . ($r['tipo'] === 'pedido' ? ' e o cliente recebe um e-mail.' : '.'));
   if ($bt) $h .= '<div class="a">' . $bt . '</div>';
   return $h . '</article>';
 }
@@ -244,11 +257,11 @@ header('Content-Type: text/html; charset=utf-8');
 <header><h1>Reservas da sala de formação</h1><p>Painel interno da Aprendiz · não partilhe esta ligação</p></header>
 <main>
 <?php if ($msg !== ''): ?><div class="msg <?= $tMsg ?>" role="status"><?= esc($msg) ?></div><?php endif; ?>
-<p class="hint">Só as reservas <b>confirmadas</b> (e os horários bloqueados) aparecem como ocupados no calendário do site e não podem ser reservados por mais ninguém.</p>
+<p class="hint">Só as reservas <b>confirmadas</b> aparecem como ocupados no calendário do site e não podem ser reservados por mais ninguém.</p>
 <?= seccao('Pedidos por confirmar', $pend, 'Não há pedidos à espera de confirmação.', $k, $destaque, $NOMES) ?>
 <?= seccao('Reservas confirmadas', $conf, 'Ainda não há reservas confirmadas para os próximos dias.', $k, $destaque, $NOMES) ?>
 
-<h2>Bloquear um horário</h2>
+<h2>Marcar uma reserva</h2>
 <form method="post">
   <fieldset>
     <input type="hidden" name="k" value="<?= esc($k) ?>"><input type="hidden" name="acao" value="bloquear">
@@ -256,8 +269,8 @@ header('Content-Type: text/html; charset=utf-8');
     <label>Das <input type="time" name="inicio" required min="08:00" max="20:00" step="1800" value="08:00"></label>
     <label>Às <input type="time" name="fim" required min="08:00" max="20:00" step="1800" value="20:00"></label><br>
     <label>Nota <input type="text" name="nota" maxlength="120" placeholder="Ex.: reserva por telefone – João" size="34"></label>
-    <div class="a"><button class="ok">Bloquear horário</button></div>
-    <p class="hint">Para reservas feitas por telefone ou dias em que a sala não está disponível.</p>
+    <div class="a"><button class="ok">Registar reserva</button></div>
+    <p class="hint">Para reservas feitas por telefone ou dias em que a sala não está disponível. A reserva fica <b>por confirmar</b> e é enviado um e-mail para geral@aprendiz2021.com com os botões Confirmar e Anular; só depois de confirmada fica ocupada no calendário do site.</p>
   </fieldset>
 </form>
 <?= seccao('Histórico (últimos 60 dias e anuladas)', $hist, 'Sem histórico.', $k, $destaque, $NOMES) ?>

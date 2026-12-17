@@ -82,6 +82,19 @@ function conflito(array $lista, string $data, string $inicio, string $fim, strin
   return null;
 }
 
+/** Botões Confirmar / Anular para os e-mails de reserva enviados à Aprendiz: [html, texto]. */
+function botoes_email(string $id, string $nota): array {
+  $c = url_painel($id, 'confirmar'); $a = url_painel($id, 'anular');
+  $b = fn($url, $txt, $cor, $pad) => '<td style="padding:' . $pad . '"><a href="' . esc($url) . '" style="display:inline-block;background:' . $cor . ';color:#fff;padding:14px 26px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold;font-size:15px;border-radius:4px">' . $txt . '</a></td>';
+  $html = '<p style="font-family:Arial,sans-serif;font-size:15px;margin:24px 0 10px"><b>Depois de verificar a disponibilidade e o pagamento:</b></p>'
+    . '<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>'
+    . $b($c, '&#10004; Confirmar', '#1B7A2E', '0 12px 10px 0') . $b($a, '&#10006; Anular', '#C62828', '0 0 10px 0')
+    . '</tr></table>'
+    . '<p style="font-family:Arial,sans-serif;font-size:13px;color:#6B6B6B">' . esc($nota) . '</p>'
+    . '<p style="font-family:Arial,sans-serif;font-size:13px"><a href="' . esc(url_painel($id)) . '" style="color:#0D3A01">Ver todas as reservas</a> · também pode confirmar ou anular na Área reservada do site (aprendiz2021.com/painel).</p>';
+  return [$html, "\n\nConfirmar esta reserva: $c\nAnular esta reserva: $a"];
+}
+
 /** Horários ocupados (reservas confirmadas de hoje em diante), no formato de /api/ocupacao. */
 function ocupado_local(): array {
   $hoje = hoje_luanda(); $out = [];
