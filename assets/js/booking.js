@@ -125,7 +125,7 @@
       var s = slotState(state.date, i);
       var b = document.createElement("button");
       b.type = "button"; b.className = "slot"; b.dataset.i = i;
-      b.innerHTML = hhmm(min) + '<small>até ' + hhmm(min + STEP - 1) + "</small>";
+      b.textContent = hhmm(min) + " – " + hhmm(min + STEP - 1);
       var label = "Das " + hhmm(min) + " às " + hhmm(min + STEP);
       if (s !== "free") { b.disabled = true; if (s === "past") b.classList.add("is-past"); label += s === "busy" ? " — ocupado" : " — indisponível"; }
       if (state.start !== null) {
@@ -171,7 +171,7 @@
     var hint = root.querySelector(".slots__hint");
     if (!sel) {
       summary.hidden = true;
-      if (hint) hint.textContent = "Clique nos horários, um a um, desde a hora de início até à hora em que pretende terminar. Cada bloco corresponde a 30 minutos (ex.: 08h00 até 08h29). Para reservar das 08h00 às 09h00, clique em 08h00 e 08h30.";
+      if (hint) hint.textContent = "Clique nos blocos de 30 minutos que pretende, da hora de início até à hora de fim. Ex.: para reservar das 08h00 às 09h00, clique em 08h00 – 08h29 e 08h30 – 08h59.";
       return;
     }
     if (hint) hint.textContent = "Continue a clicar nos horários seguintes para prolongar. Para retirar, clique no último horário selecionado.";

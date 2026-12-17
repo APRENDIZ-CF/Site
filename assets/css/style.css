@@ -1166,6 +1166,24 @@ body { font-size: 1.125rem; }
   .page-hero--compact .ticks.benefits li { font-size: .8rem; padding: 3px 10px; }
 }
 
-/* Bloco de horário com intervalo (ex.: 08h00 / até 08h29) */
-.slot { height: auto; min-height: 46px; padding: 4px 2px; line-height: 1.15; }
-.slot small { display: block; font-size: .68rem; font-weight: 400; opacity: .85; }
+/* Calendário e horários mais pequenos; blocos com intervalo (08h00 – 08h29); disponível a verde */
+.cal__title { font-size: 1.5rem; }
+.cal__nav { width: 38px; height: 38px; font-size: 1.3rem; }
+.cal__grid { gap: 4px; }
+.cal__day { height: 34px; font-size: .92rem; }
+.cal__dow { font-size: .66rem; padding: 0 0 6px; }
+.cal__legend { margin-top: 10px; }
+.booking-band .booking__cal, .booking-band .booking__slots { padding: 18px 20px; }
+.booking__step { margin-bottom: 10px; }
+.slots__title { font-size: 1.4rem; }
+.slots__hint { font-size: .82rem; margin-bottom: 12px; }
+.slots__grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+@media (min-width: 480px) { .slots__grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 980px) { .slots__grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1180px) { .slots__grid { grid-template-columns: repeat(4, 1fr); } }
+.slot { height: 34px; min-height: 0; padding: 0 2px; font-size: .8rem; line-height: 1; white-space: nowrap; }
+.cal__day:not(:disabled):not(.is-full):not(.is-selected):not(.is-empty),
+.slot:not(:disabled):not(.is-sel):not(.is-start):not(.is-end):not(.is-in) { background: #25D366; border-color: #25D366; color: #0B2E01; }
+.cal__day:not(:disabled):not(.is-full):not(.is-selected):hover,
+.slot:not(:disabled):not(.is-sel):not(.is-start):not(.is-end):not(.is-in):hover { background: #128C4A; border-color: #128C4A; color: #fff; }
+.lg--free { background: #25D366; border-color: #25D366; }
