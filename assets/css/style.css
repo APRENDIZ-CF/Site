@@ -1165,3 +1165,7 @@ body { font-size: 1.125rem; }
   .booking-band--top .booking-band__head h2 { font-size: 1.25rem; }
   .page-hero--compact .ticks.benefits li { font-size: .8rem; padding: 3px 10px; }
 }
+
+/* Bloco de horário com intervalo (ex.: 08h00 / até 08h29) */
+.slot { height: auto; min-height: 46px; padding: 4px 2px; line-height: 1.15; }
+.slot small { display: block; font-size: .68rem; font-weight: 400; opacity: .85; }
