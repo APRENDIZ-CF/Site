@@ -261,18 +261,6 @@ header('Content-Type: text/html; charset=utf-8');
 <?= seccao('Pedidos por confirmar', $pend, 'Não há pedidos à espera de confirmação.', $k, $destaque, $NOMES) ?>
 <?= seccao('Reservas confirmadas', $conf, 'Ainda não há reservas confirmadas para os próximos dias.', $k, $destaque, $NOMES) ?>
 
-<h2>Marcar uma reserva</h2>
-<form method="post">
-  <fieldset>
-    <input type="hidden" name="k" value="<?= esc($k) ?>"><input type="hidden" name="acao" value="bloquear">
-    <label>Dia <input type="date" name="data" required min="<?= esc($hoje) ?>"></label>
-    <label>Das <input type="time" name="inicio" required min="08:00" max="20:00" step="1800" value="08:00"></label>
-    <label>Às <input type="time" name="fim" required min="08:00" max="20:00" step="1800" value="20:00"></label><br>
-    <label>Nota <input type="text" name="nota" maxlength="120" placeholder="Ex.: reserva por telefone – João" size="34"></label>
-    <div class="a"><button class="ok">Registar reserva</button></div>
-    <p class="hint">Para reservas feitas por telefone ou dias em que a sala não está disponível. A reserva fica <b>por confirmar</b> e é enviado um e-mail para geral@aprendiz2021.com com os botões Confirmar e Anular; só depois de confirmada fica ocupada no calendário do site.</p>
-  </fieldset>
-</form>
 <?= seccao('Histórico (últimos 60 dias e anuladas)', $hist, 'Sem histórico.', $k, $destaque, $NOMES) ?>
 <h2 id="r-acesso">Acesso pelo site</h2>
 <p class="hint">Pode abrir este painel em qualquer altura em <b>aprendiz2021.com/painel</b> (também há a ligação <b>Área reservada</b> no fundo do site), com uma palavra-passe. <?= senha_definida() ? 'A palavra-passe já está definida; para a mudar, escreva uma nova.' : '<b>Ainda não há palavra-passe: defina-a aqui.</b>' ?></p>
