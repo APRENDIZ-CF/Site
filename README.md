@@ -33,6 +33,13 @@ A página Aluguer de Sala mostra os horários ocupados lidos de um calendário G
 2. Em Definições do calendário → "Endereço secreto no formato iCal", copie o endereço.
 3. Em `aprendiz-config.php`, na Hostinger, preencha `GCAL_ICS_URL` com esse endereço.
 
+## Palavra-passe da Área reservada (/painel)
+- Define-se uma vez, no fim do painel aberto pelo botão de um e-mail de pedido de reserva.
+- Para a mudar: painel → **Alterar palavra-passe** (pede a atual; o servidor recusa a troca sem ela).
+- Esquecida: na Hostinger (hPanel → Gestor de Ficheiros), apague só o ficheiro `painel-senha.txt` da pasta
+  `aprendiz-dados` (fora de `public_html`). O painel volta a mostrar o formulário para criar uma nova; crie-a logo a seguir.
+  Não apague os outros ficheiros dessa pasta: têm as reservas.
+
 ## Ficheiros na Google Drive
 Os comprovativos e documentos de identificação enviados nos formulários (inscrição em formações e reserva da sala)
 seguem por e-mail e, se configurado, são também guardados na Google Drive (pasta "Site Aprendiz").

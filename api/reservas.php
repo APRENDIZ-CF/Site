@@ -4,6 +4,7 @@
  * A ligação com a chave chega no e-mail de cada pedido de reserva (só a Aprendiz a recebe).
  * Permite confirmar (o horário fica ocupado no calendário do site), anular (liberta o horário)
  * e bloquear horários manualmente (ex.: reservas feitas por telefone).
+ * A palavra-passe de /painel define-se uma vez; para a mudar é sempre preciso a atual (?alterar-senha=1).
  */
 define('APRENDIZ_API', true);
 require __DIR__ . '/_lib.php';
@@ -23,7 +24,12 @@ function guardar_sessao(string $v, int $ate): void {
   setcookie('painel', $v, ['expires' => $ate, 'path' => '/', 'secure' => !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https', 'httponly' => true, 'samesite' => 'Lax']);
 }
 function senha_ficheiro(): string { return dados_dir() . '/painel-senha.txt'; }
-function senha_definida(): bool { return is_file(senha_ficheiro()) && trim((string)file_get_contents(senha_ficheiro())) !== ''; }
+/** Se o ficheiro existir mas não puder ser lido, conta como definida (nunca se abre a criação de uma nova por engano). */
+function senha_definida(): bool { return is_file(senha_ficheiro()) && filesize(senha_ficheiro()) > 0; }
+function senha_certa(string $s): bool {
+  $hash = senha_definida() ? trim((string)file_get_contents(senha_ficheiro())) : '';
+  return $hash !== '' && password_verify($s, $hash);
+}
 
 /** Limita as tentativas de entrada: no máximo 8 erros em 15 minutos por endereço. */
 function tentativas(bool $registarErro = false): int {
@@ -49,7 +55,7 @@ function pagina_entrada(string $erro = '', string $info = ''): void {
   if ($info !== '') echo '<div class="msg ok" role="status">' . esc($info) . '</div>';
   if ($definida) {
     echo '<form method="post" action="/painel"><label for="senha">Palavra-passe</label><input id="senha" type="password" name="senha" required autofocus autocomplete="current-password"><button>Entrar</button></form>'
-      . '<p>Esqueceu-se da palavra-passe? Abra o painel pelo botão de qualquer e-mail de pedido de reserva e defina uma nova no fim da página.</p>';
+      . '<p>Esqueceu-se da palavra-passe? Por segurança, só pode ser reposta na conta de alojamento do site (Hostinger). Entretanto, pode confirmar e anular reservas pelos botões dos e-mails de pedido de reserva.</p>';
   } else {
     echo '<p><b>A palavra-passe ainda não foi definida.</b></p><p>Abra o painel pelo botão de um e-mail de pedido de reserva e, no fim da página, em <b>Acesso pelo site</b>, escolha a palavra-passe. Depois pode entrar sempre aqui, em <b>aprendiz2021.com/painel</b>.</p>';
   }
@@ -64,8 +70,7 @@ if ($m === 'GET' && isset($_GET['sair'])) {
 if (!chave_valida($k)) {
   if ($m === 'POST' && isset($_POST['senha'])) {
     if (tentativas() >= 8) { http_response_code(429); pagina_entrada('Demasiadas tentativas. Aguarde 15 minutos e tente de novo.'); exit; }
-    $hash = senha_definida() ? trim((string)file_get_contents(senha_ficheiro())) : '';
-    if ($hash !== '' && password_verify((string)$_POST['senha'], $hash)) {
+    if (senha_certa((string)$_POST['senha'])) {
       guardar_sessao(chave_painel(), time() + 12 * 3600);
       header('Location: /painel', true, 303);
       exit;
@@ -106,7 +111,7 @@ function avisar_cliente(array $r, bool $confirmada): bool {
 if ($m === 'POST') {
   $acao = (string)($_POST['acao'] ?? '');
   $id = (string)($_POST['id'] ?? '');
-  $msg = ''; $tipoMsg = 'ok'; $alvo = null;
+  $msg = ''; $tipoMsg = 'ok'; $alvo = null; $voltarSenha = false;
   try {
     if ($acao === 'confirmar' || $acao === 'anular') {
       [$msg, $tipoMsg, $alvo] = reservas(function (array &$l) use ($acao, $id) {
@@ -161,10 +166,19 @@ if ($m === 'POST') {
       }
     } elseif ($acao === 'senha') {
       $s1 = (string)($_POST['senha1'] ?? ''); $s2 = (string)($_POST['senha2'] ?? '');
-      if (mb_strlen($s1) < 8) [$msg, $tipoMsg] = ['A palavra-passe tem de ter pelo menos 8 caracteres.', 'erro'];
+      $mudar = senha_definida(); // já existe uma: só se troca com a atual
+      if ($mudar && tentativas() >= 8) [$msg, $tipoMsg] = ['Demasiadas tentativas. Aguarde 15 minutos e tente de novo.', 'erro'];
+      elseif ($mudar && !senha_certa((string)($_POST['senha_atual'] ?? ''))) {
+        tentativas(true);
+        sleep(1);
+        [$msg, $tipoMsg] = ['A palavra-passe atual não está certa. A palavra-passe não foi alterada.', 'erro'];
+      }
+      elseif (mb_strlen($s1) < 8) [$msg, $tipoMsg] = ['A palavra-passe tem de ter pelo menos 8 caracteres.', 'erro'];
       elseif ($s1 !== $s2) [$msg, $tipoMsg] = ['As duas palavras-passe não são iguais.', 'erro'];
       elseif (file_put_contents(senha_ficheiro(), password_hash($s1, PASSWORD_DEFAULT), LOCK_EX) === false) [$msg, $tipoMsg] = ['Não foi possível guardar a palavra-passe.', 'erro'];
-      else { @chmod(senha_ficheiro(), 0600); [$msg, $tipoMsg] = ['Palavra-passe guardada. A partir de agora pode entrar em aprendiz2021.com/painel.', 'ok']; $id = ''; }
+      else { @chmod(senha_ficheiro(), 0600); [$msg, $tipoMsg] = [$mudar ? 'Palavra-passe alterada.' : 'Palavra-passe guardada. A partir de agora pode entrar em aprendiz2021.com/painel.', 'ok']; }
+      $id = '';
+      $voltarSenha = $mudar && $tipoMsg === 'erro';
     } else {
       [$msg, $tipoMsg] = ['Ação desconhecida.', 'erro'];
     }
@@ -172,7 +186,8 @@ if ($m === 'POST') {
     registar('Erro no painel de reservas: ' . $e->getMessage());
     [$msg, $tipoMsg] = ['Ocorreu um erro. Tente novamente.', 'erro'];
   }
-  header('Location: ' . ($cookieOk ? '/painel?' . http_build_query(['id' => $id, 'msg' => $msg, 't' => $tipoMsg]) : '/api/reservas?' . http_build_query(['k' => $k, 'id' => $id, 'msg' => $msg, 't' => $tipoMsg])) . '#r-' . rawurlencode($id), true, 303);
+  $q = ['id' => $id, 'msg' => $msg, 't' => $tipoMsg] + ($voltarSenha ? ['alterar-senha' => '1'] : []);
+  header('Location: ' . ($cookieOk ? '/painel?' . http_build_query($q) : '/api/reservas?' . http_build_query(['k' => $k] + $q)) . ($id !== '' ? '#r-' . rawurlencode($id) : ''), true, 303);
   exit;
 }
 
@@ -186,6 +201,9 @@ $conf = array_filter($lista, fn($r) => $r['estado'] === 'confirmada' && $r['data
 $hist = array_reverse(array_filter($lista, fn($r) => $r['data'] >= $limite && !($r['data'] >= $hoje && $r['estado'] !== 'anulada')));
 $destaque = (string)($_GET['id'] ?? '');
 $msg = mb_substr((string)($_GET['msg'] ?? ''), 0, 400); $tMsg = ($_GET['t'] ?? '') === 'erro' ? 'erro' : 'ok';
+$senhaDefinida = senha_definida();
+$alterarSenha = $senhaDefinida && isset($_GET['alterar-senha']);
+$urlPainel = $cookieOk ? '/painel' : '/api/reservas?' . http_build_query(['k' => $k]);
 $NOMES = ['pendente' => 'Por confirmar', 'confirmada' => 'Confirmada', 'anulada' => 'Anulada'];
 
 function cartao(array $r, string $k, string $destaque, array $NOMES): string {
@@ -257,13 +275,30 @@ header('Content-Type: text/html; charset=utf-8');
 <header><h1>Reservas da sala de formação</h1><p>Painel interno da Aprendiz · não partilhe esta ligação</p></header>
 <main>
 <?php if ($msg !== ''): ?><div class="msg <?= $tMsg ?>" role="status"><?= esc($msg) ?></div><?php endif; ?>
+<?php if ($alterarSenha): ?>
+<h2>Alterar palavra-passe</h2>
+<form method="post">
+  <fieldset>
+    <input type="hidden" name="k" value="<?= esc($k) ?>"><input type="hidden" name="acao" value="senha">
+    <label>Palavra-passe atual <input type="password" name="senha_atual" required autofocus autocomplete="current-password"></label><br>
+    <label>Nova palavra-passe <input type="password" name="senha1" required minlength="8" autocomplete="new-password"></label>
+    <label>Repita a nova <input type="password" name="senha2" required minlength="8" autocomplete="new-password"></label>
+    <div class="a"><button class="ok">Alterar palavra-passe</button></div>
+    <p class="hint">Pelo menos 8 caracteres. Não use a mesma palavra-passe do e-mail.</p>
+  </fieldset>
+</form>
+<p><a href="<?= esc($urlPainel) ?>">← Voltar às reservas</a></p>
+<?php else: ?>
 <p class="hint">Só as reservas <b>confirmadas</b> aparecem como ocupados no calendário do site e não podem ser reservados por mais ninguém.</p>
 <?= seccao('Pedidos por confirmar', $pend, 'Não há pedidos à espera de confirmação.', $k, $destaque, $NOMES) ?>
 <?= seccao('Reservas confirmadas', $conf, 'Ainda não há reservas confirmadas para os próximos dias.', $k, $destaque, $NOMES) ?>
 
 <?= seccao('Histórico (últimos 60 dias e anuladas)', $hist, 'Sem histórico.', $k, $destaque, $NOMES) ?>
+<?php if ($senhaDefinida): ?>
+<p><a href="<?= esc($urlPainel . ($cookieOk ? '?' : '&') . 'alterar-senha=1') ?>">Alterar palavra-passe</a></p>
+<?php else: ?>
 <h2 id="r-acesso">Acesso pelo site</h2>
-<p class="hint">Pode abrir este painel em qualquer altura em <b>aprendiz2021.com/painel</b> (também há a ligação <b>Área reservada</b> no fundo do site), com uma palavra-passe. <?= senha_definida() ? 'A palavra-passe já está definida; para a mudar, escreva uma nova.' : '<b>Ainda não há palavra-passe: defina-a aqui.</b>' ?></p>
+<p class="hint">Pode abrir este painel em qualquer altura em <b>aprendiz2021.com/painel</b> (também há a ligação <b>Área reservada</b> no fundo do site), com uma palavra-passe. <b>Ainda não há palavra-passe: defina-a aqui.</b></p>
 <form method="post">
   <fieldset>
     <input type="hidden" name="k" value="<?= esc($k) ?>"><input type="hidden" name="acao" value="senha">
@@ -273,6 +308,8 @@ header('Content-Type: text/html; charset=utf-8');
     <p class="hint">Pelo menos 8 caracteres. Não use a mesma palavra-passe do e-mail.</p>
   </fieldset>
 </form>
+<?php endif; ?>
+<?php endif; ?>
 <?php if ($cookieOk): ?><p><a href="/painel?sair=1">Sair do painel</a></p><?php endif; ?>
 </main>
 </body>
