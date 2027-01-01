@@ -1,4 +1,4 @@
-# Hostinger (LiteSpeed/Apache) – equivalente ao vercel.json
+# Hostinger (LiteSpeed/Apache): HTTPS, URLs sem .html, API em PHP e cache
 Options -Indexes -MultiViews
 DirectoryIndex index.html index.php
 
@@ -15,7 +15,7 @@ RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
 # Ficheiros internos: nunca servir
 RewriteRule ^api/_ - [F,L]
 RewriteRule (^|/)\.(git|hostinger|env) - [F,L]
-RewriteRule ^(src(/.*)?|build\.py|build_hostinger\.sh|README\.md|package(-lock)?\.json|vercel\.json)$ / [R=302,L]
+RewriteRule ^(src(/.*)?|build\.py|build_hostinger\.sh|README\.md)$ / [R=302,L]
 
 # Sem barra final (exceto pastas reais)
 RewriteCond %{REQUEST_FILENAME} !-d
