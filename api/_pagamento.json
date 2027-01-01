@@ -1,8 +1,8 @@
 {
   "_comentario": "Dados de pagamento das formações e da sala. EDITAR AQUI. Lido por api/_pagamento.js (Vercel) e api/_lib.php (Hostinger). PRECOS: valor para particulares em Kwanzas (número inteiro), texto (ex.: \"17.000 Kz / hora\") ou null (= valor a confirmar). PROMOCOES: até à data 'ate' (inclusive, hora de Luanda) aplica-se 'valor'.",
-  "IBAN": "AO06 0006 0000 3381 9362 3018 4",
-  "TITULAR": "Jandira Dias da Silva",
-  "BANCO": "BFA",
+  "IBAN": "AO06 0040 0000 1976 6452 1012 0",
+  "TITULAR": "Jandira Dias Silva",
+  "BANCO": "BAI",
   "PRECOS": {
     "Excel Básico": 55000,
     "Excel Intermédio": 70000,
@@ -38,8 +38,8 @@
     "IA – Claude": { "valor": 130000, "ate": "2026-12-04", "ateTexto": "4 de dezembro de 2026" }
   },
   "SALA": {
-    "IBAN": "AO06 0040 0000 5681 0086 1011 4",
-    "TITULAR": "Aprendiz - Consultoria e Formação",
+    "IBAN": "AO06 0040 0000 1976 6452 1012 0",
+    "TITULAR": "Jandira Dias Silva",
     "BANCO": "BAI"
   }
 }
