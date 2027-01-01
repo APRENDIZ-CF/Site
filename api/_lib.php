@@ -88,6 +88,13 @@ function preco_atual(string $formacao, ?string $hoje = null): mixed {
   return ($promo && $hoje <= $promo['ate']) ? $promo['valor'] : ($p['PRECOS'][$formacao] ?? null);
 }
 
+function desconto_sem_certificado(): int { return max(0, (int)(pagamento()['DESCONTO_SEM_CERTIFICADO'] ?? 0)); }
+
+/** Preço já com o desconto de quem não quer certificado (nunca negativo); null se o preço não for um número. */
+function preco_sem_certificado(mixed $preco): int|float|null {
+  return (is_int($preco) || is_float($preco)) ? max(0, $preco - desconto_sem_certificado()) : null;
+}
+
 function format_kz(mixed $n): ?string {
   if (is_string($n)) return $n;
   if (is_int($n) || is_float($n)) return number_format((float)$n, 0, ',', '.') . ' Kz';
