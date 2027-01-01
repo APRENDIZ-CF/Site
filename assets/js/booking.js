@@ -90,7 +90,7 @@
       var label = longDate(date);
       if (st === "disabled") { b.disabled = true; }
       else if (st === "full") { b.classList.add("is-full"); b.setAttribute("aria-disabled", "true"); label += " — esgotado"; }
-      else if (st === "partial") { b.classList.add("is-partial"); label += " — parcialmente ocupado"; }
+      // dias só com algumas horas ocupadas aparecem como livres (as horas ocupadas só se veem ao escolher o dia)
       else { label += " — disponível"; }
       if (date === TODAY) b.classList.add("is-today");
       if (date === state.date) { b.classList.add("is-selected"); b.setAttribute("aria-pressed", "true"); }
@@ -125,7 +125,7 @@
       var s = slotState(state.date, i);
       var b = document.createElement("button");
       b.type = "button"; b.className = "slot"; b.dataset.i = i;
-      b.textContent = hhmm(min);
+      b.textContent = hhmm(min) + " – " + hhmm(min + STEP - 1);
       var label = "Das " + hhmm(min) + " às " + hhmm(min + STEP);
       if (s !== "free") { b.disabled = true; if (s === "past") b.classList.add("is-past"); label += s === "busy" ? " — ocupado" : " — indisponível"; }
       if (state.start !== null) {
@@ -171,7 +171,7 @@
     var hint = root.querySelector(".slots__hint");
     if (!sel) {
       summary.hidden = true;
-      if (hint) hint.textContent = "Clique nos horários, um a um, desde a hora de início até à hora em que pretende terminar. Cada bloco corresponde a 30 minutos.";
+      if (hint) hint.textContent = "Clique nos blocos de 30 minutos que pretende, da hora de início até à hora de fim. Ex.: para reservar das 08h00 às 09h00, clique em 08h00 – 08h29 e 08h30 – 08h59.";
       return;
     }
     if (hint) hint.textContent = "Continue a clicar nos horários seguintes para prolongar. Para retirar, clique no último horário selecionado.";
@@ -184,7 +184,7 @@
     var err = form && form.querySelector(".booking__error"); if (err) err.hidden = true;
   }
 
-  /* ---- Ocupação (Google Calendar via /api/ocupacao) ---- */
+  /* ---- Ocupação (reservas confirmadas, via /api/ocupacao) ---- */
   function loadBusy() {
     return fetch("/api/ocupacao", { headers: { Accept: "application/json" } })
       .then(function (r) { return r.ok ? r.json() : { busy: [] }; })
@@ -262,17 +262,21 @@
       e.preventDefault();
       var sel = selection();
       var err = form.querySelector(".booking__error");
-      if (!sel) { err.hidden = false; root.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-      var firstBad = null;
+      var bads = [];
       form.querySelectorAll("input:not([type=hidden]), select, textarea").forEach(function (i) {
         var f = i.closest(".field"); if (!f) return;
         var bad = !i.checkValidity();
         f.classList.toggle("has-error", bad);
         var out = f.querySelector(".error-msg");
         if (out) out.textContent = bad ? (i.type === "checkbox" ? "É necessário concordar para continuar." : i.validity.valueMissing ? "Este campo é obrigatório." : "Verifique o formato introduzido.") : "";
-        if (bad && !firstBad) firstBad = i;
+        if (bad && !i.closest(".hp-field")) bads.push(i);
       });
-      if (firstBad) { firstBad.focus(); return; }
+      if (!sel) err.hidden = false;
+      if (!sel || bads.length) {
+        if (window.avisoCampos) window.avisoCampos(bads, sel ? [] : ["Dia e horário (escolha no calendário acima)"]);
+        if (!sel && !bads.length) root.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
 
       var fd = new FormData(form);
       var horario = hhmm(sel.from) + " – " + hhmm(sel.to);
@@ -311,7 +315,8 @@
         })
         .then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (j) {
-            if (!r.ok || !j.ok) { var e3 = new Error(j.error || ""); e3.local = r.status === 400 || r.status === 413; throw e3; }
+            if (r.status === 409) { loadBusy().then(function () { renderCalendar(); renderSlots(); }); }
+            if (!r.ok || !j.ok) { var e3 = new Error(j.error || ""); e3.local = r.status === 400 || r.status === 409 || r.status === 413; throw e3; }
           });
         })
         .then(function () {

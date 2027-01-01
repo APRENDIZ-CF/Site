@@ -8,7 +8,7 @@
     typeMismatch: "Verifique o formato introduzido.",
     patternMismatch: "Verifique o formato introduzido."
   };
-  var MAX_TOTAL_B64 = 4000000;      // ~3 MB de ficheiros (limite da Vercel: 4,5 MB por pedido)
+  var MAX_TOTAL_B64 = 4000000;      // ~3 MB de ficheiros (limite por pedido)
   var MAX_LADO = 1800;              // fotos são reduzidas para no máximo 1800 px
 
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -32,13 +32,13 @@
     return !msg;
   }
   function validate() {
-    var first = null;
+    var bads = [];
     form.querySelectorAll("input, select, textarea").forEach(function (i) {
       if (i.closest(".hp-field") || i.disabled) return;
-      if (!check(i) && !first) first = i;
+      if (!check(i)) bads.push(i);
     });
-    if (first) first.focus();
-    return !first;
+    if (bads.length) { if (window.avisoCampos) window.avisoCampos(bads); else bads[0].focus(); }
+    return !bads.length;
   }
   function status(msg) {
     var s = $(".form-status", form);

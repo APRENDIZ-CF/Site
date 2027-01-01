@@ -10,13 +10,13 @@
  *  1. Abra https://script.google.com e clique em "Novo projeto" (ou abra o projeto que já criou).
  *  2. Apague o que lá estiver e cole TODO este código.
  *  3. Na linha PALAVRA_CHAVE, troque o texto entre aspas por uma palavra-chave sua
- *     (comprida, sem espaços). Guarde-a: vai pô-la também na Vercel.
+ *     (comprida, sem espaços). Guarde-a: vai pô-la também na Hostinger.
  *  4. Clique em "Implementar" > "Nova implementação" > tipo "Aplicação Web":
  *       Executar como: Eu      Quem tem acesso: Qualquer pessoa
  *     Clique em "Implementar", autorize o acesso e copie o "URL da aplicação Web".
  *     (Se já tinha implementado: "Implementar" > "Gerir implementações" > lápis >
  *      Versão: "Nova versão" > "Implementar". O URL mantém-se.)
- *  5. Na Vercel (projeto aprendiz > Settings > Environment Variables) crie:
+ *  5. Na Hostinger, em domains/aprendiz2021.com/aprendiz-config.php, preencha:
  *       DRIVE_UPLOAD_URL   = o URL copiado (termina em /exec)
  *       DRIVE_UPLOAD_TOKEN = a mesma palavra-chave do passo 3
  *
