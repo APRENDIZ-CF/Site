@@ -16,7 +16,7 @@ if (metodo(['GET', 'POST']) === 'GET') {
   foreach (array_keys($P['PRECOS']) as $k) {
     $preco = preco_atual($k, $hoje);
     $precos[$k] = format_kz($preco);
-    $semCert[$k] = format_kz(preco_sem_certificado($preco));
+    $semCert[$k] = format_kz(preco_sem_certificado($k, $preco));
   }
   $promocoes = [];
   foreach ($P['PROMOCOES'] ?? [] as $k => $p) {
@@ -33,7 +33,7 @@ $formacao = campo($b, 'formacao'); $modalidade = campo($b, 'modalidade', 40); $t
 $documento = campo($b, 'documento', 40); $dataFormacao = campo($b, 'data_formacao', 10); $horario = campo($b, 'horario', 60);
 $aceitaCancel = campo($b, 'aceita_cancelamento', 5) === 'Sim'; $aceitaRegras = campo($b, 'aceita_regras', 5) === 'Sim';
 $certificado = campo($b, 'certificado', 5) ?: 'Sim'; // páginas antigas em cache não enviam o campo
-$plano = (bool)preg_match('/^Formação Privada – Plano /u', $formacao);
+$plano = formacao_privada($formacao);
 
 if ($nome === '' || !email_valido($email)) erro(400, 'Nome e e-mail válidos são obrigatórios.');
 if ($telefone === '') erro(400, 'O telefone é obrigatório.');
@@ -65,14 +65,15 @@ $preco = preco_atual($formacao, $hoje);
 $valor = (format_kz($preco) ?? 'a confirmar')
   . (($promo && $hoje <= $promo['ate']) ? ' (preço promocional até ' . $promo['ateTexto'] . '; depois ' . format_kz($P['PRECOS'][$formacao]) . ')' : '');
 $semCert = $certificado === 'Não';
+$comDesconto = $semCert && !$plano; // as formações privadas não têm desconto
 $desconto = format_kz(desconto_sem_certificado());
-$valorFinal = $semCert ? (format_kz(preco_sem_certificado($preco)) ?? "a confirmar (com desconto de $desconto)") : $valor;
+$valorFinal = $comDesconto ? (format_kz(preco_sem_certificado($formacao, $preco)) ?? "a confirmar (com desconto de $desconto)") : $valor;
 $s = slug($nome);
 
 $linhas = array_values(array_filter([
   ['Referência', $codigo], ['Formação', $formacao], ['Tema (aulas privadas)', $plano ? $tema : ''], ['Modalidade', $modalidade],
   ['Certificado', $semCert ? 'Não quer certificado' : 'Sim'],
-  ['Preço da formação', $semCert ? $valor : ''], ['Desconto sem certificado', $semCert ? $desconto : ''], ['Valor a pagar', $valorFinal],
+  ['Preço da formação', $comDesconto ? $valor : ''], ['Desconto sem certificado', $comDesconto ? $desconto : ''], ['Valor a pagar', $valorFinal],
   ['Nome completo', $nome], ['E-mail', $email], ['Telefone', $telefone],
   ['Nº documento de identificação', $documento], ['Data da formação', data_pt($dataFormacao)], ['Horário da formação', $horario],
   ['Condições de cancelamento', 'Concorda'], ['Regras da formação', 'Concorda'], ['Data da inscrição', data_pt($hoje)],

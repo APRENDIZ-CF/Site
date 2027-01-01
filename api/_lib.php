@@ -88,10 +88,13 @@ function preco_atual(string $formacao, ?string $hoje = null): mixed {
   return ($promo && $hoje <= $promo['ate']) ? $promo['valor'] : ($p['PRECOS'][$formacao] ?? null);
 }
 
+function formacao_privada(string $formacao): bool { return (bool)preg_match('/^Formação Privada – Plano /u', $formacao); }
+
 function desconto_sem_certificado(): int { return max(0, (int)(pagamento()['DESCONTO_SEM_CERTIFICADO'] ?? 0)); }
 
-/** Preço já com o desconto de quem não quer certificado (nunca negativo); null se o preço não for um número. */
-function preco_sem_certificado(mixed $preco): int|float|null {
+/** Preço para quem não quer certificado (nunca negativo); null se o preço não for um número. As formações privadas não têm desconto. */
+function preco_sem_certificado(string $formacao, mixed $preco): int|float|null {
+  if (formacao_privada($formacao)) return (is_int($preco) || is_float($preco)) ? $preco : null;
   return (is_int($preco) || is_float($preco)) ? max(0, $preco - desconto_sem_certificado()) : null;
 }
 

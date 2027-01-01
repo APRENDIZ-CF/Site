@@ -72,7 +72,7 @@
     var semCert = certSel.value === "Não";
     var final = semCert && v ? precosSemCert[sel.value] : v;
     descontoEl.hidden = !semCert;
-    descontoEl.textContent = !semCert ? "" : "Sem certificado, tem um desconto de " + desconto + ". " +
+    descontoEl.textContent = !semCert ? "" : plano ? "As formações privadas não têm desconto por não querer certificado." + (v ? " Valor a pagar: " + v + "." : "") : "Sem certificado, tem um desconto de " + desconto + ". " +
       (!sel.value ? "Escolha a formação para ver o valor a pagar." :
         final ? "Valor a pagar: " + v + " − " + desconto + " = " + final + "." : "O preço desta formação está por confirmar.");
     $('[data-pay="valor"]', payBox).textContent = !sel.value ? "Escolha a formação" :
