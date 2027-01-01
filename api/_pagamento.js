@@ -10,9 +10,9 @@
  *   Se uma formação não tiver preço (ou for null), o aluno vê "valor a confirmar"
  *   e a Aprendiz envia o valor depois, por e-mail ou WhatsApp.
  */
-const IBAN = "AO06 0006 0000 3381 9362 3018 4";
-const TITULAR = "Jandira Dias da Silva";
-const BANCO = "BFA";
+const IBAN = "AO06 0040 0000 1976 6452 1012 0";
+const TITULAR = "Jandira Dias Silva";
+const BANCO = "BAI";
 
 const PRECOS = {
   "Excel Básico": 55000,
@@ -66,10 +66,10 @@ function precoAtual(formacao, hoje = hojeLuanda()) {
 
 const formatKz = (n) => (typeof n === "string" ? n : typeof n === "number" ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " Kz" : null);
 
-/** Conta para pagamento do ALUGUER DA SALA DE FORMAÇÃO (diferente da conta das formações). */
+/** Conta para pagamento do ALUGUER DA SALA DE FORMAÇÃO (atualmente a mesma conta das formações). */
 const SALA = {
-  IBAN: "AO06 0040 0000 5681 0086 1011 4", // NIB 0040 0000 56810086101 14
-  TITULAR: "Aprendiz - Consultoria e Formação",
+  IBAN: "AO06 0040 0000 1976 6452 1012 0",
+  TITULAR: "Jandira Dias Silva",
   BANCO: "BAI",
 };
 
