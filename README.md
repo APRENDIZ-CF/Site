@@ -40,6 +40,12 @@ seguem por e-mail e, se configurado, são também guardados na Google Drive (pas
 2. Em `aprendiz-config.php`, na Hostinger, preencha `DRIVE_UPLOAD_URL` (URL da aplicação Web, termina em `/exec`) e `DRIVE_UPLOAD_TOKEN` (a palavra-chave do script).
 3. Sem estas variáveis, os ficheiros continuam a chegar só por e-mail.
 
+## Relatório mensal da sala (Excel por e-mail)
+No dia 1 de cada mês, por volta das 9h00 de Luanda, a conta Google envia um Excel com os alugueres da sala, de 1 de
+fevereiro até ao fim do mês anterior: são as reservas confirmadas no site (`/api/relatorio`). Para ativar, siga as instruções no topo de
+`apps-script/RelatorioMensalSala.gs`. A chave de leitura está no fim da Área reservada (/painel).
+Testes: `node --test apps-script/RelatorioMensalSala.test.js`.
+
 ## Gerar as páginas
 O `build_hostinger.sh` corre `python3 build.py`. O e-mail de contacto mostrado no site vem da variável
 `SITE_EMAIL` (ou, se não existir, de `GMAIL_USER`).

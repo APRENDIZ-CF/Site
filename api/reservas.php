@@ -274,6 +274,9 @@ header('Content-Type: text/html; charset=utf-8');
   </fieldset>
 </form>
 <?php if ($cookieOk): ?><p><a href="/painel?sair=1">Sair do painel</a></p><?php endif; ?>
+<details><summary class="hint">Chave do relatório mensal</summary>
+<p class="hint">Cole esta chave no script do relatório, na conta Google da Aprendiz. Só permite ler as reservas confirmadas; não a partilhe.</p>
+<p><code><?= esc(chave_relatorio()) ?></code></p></details>
 </main>
 </body>
 </html>
