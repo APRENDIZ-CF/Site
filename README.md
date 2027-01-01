@@ -18,7 +18,7 @@ O plano Hostinger corre PHP (não Node.js), por isso os formulários têm versã
 3. Configuração dos e-mails (só uma vez): copiar `api/_config.exemplo.php` para
    `domains/aprendiz2021.com/aprendiz-config.php` (fora de `public_html`) e preencher `GMAIL_USER` e
    `GMAIL_APP_PASSWORD` (ou SMTP da Hostinger / Resend). Esse ficheiro nunca vai para o GitHub.
-- Preços e IBANs: `api/_pagamento.json`.
+- Preços, IBANs e desconto de quem não quer certificado (`DESCONTO_SEM_CERTIFICADO`): `api/_pagamento.json`.
 
 ## Formulários
 Os três formulários (contacto, reserva de sala, agendar visita) enviam para `/api/contacto` (`api/contacto.php`), que manda um e-mail com todos os campos e "Responder a" o e-mail do cliente. Inclui proteção anti-spam (campo invisível).

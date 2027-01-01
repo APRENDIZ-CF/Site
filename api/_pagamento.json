@@ -1,8 +1,9 @@
 {
-  "_comentario": "Dados de pagamento das formações e da sala. EDITAR AQUI. Lido por api/_lib.php. PRECOS: valor para particulares em Kwanzas (número inteiro), texto (ex.: \"17.000 Kz / hora\") ou null (= valor a confirmar). PROMOCOES: até à data 'ate' (inclusive, hora de Luanda) aplica-se 'valor'.",
+  "_comentario": "Dados de pagamento das formações e da sala. EDITAR AQUI. Lido por api/_lib.php. PRECOS: valor para particulares em Kwanzas (número inteiro), texto (ex.: \"17.000 Kz / hora\") ou null (= valor a confirmar). PROMOCOES: até à data 'ate' (inclusive, hora de Luanda) aplica-se 'valor'. DESCONTO_SEM_CERTIFICADO: valor em Kwanzas descontado a quem não quer certificado (não se aplica às formações privadas).",
   "IBAN": "AO06 0040 0000 5681 0086 1011 4",
   "TITULAR": "Aprendiz - Consultoria e Formação",
   "BANCO": "BAI",
+  "DESCONTO_SEM_CERTIFICADO": 3000,
   "PRECOS": {
     "Excel Básico": 55000,
     "Excel Intermédio": 70000,

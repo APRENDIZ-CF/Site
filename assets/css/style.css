@@ -924,6 +924,7 @@ h1, .page-hero h1 { font-weight: 600; }
 .pay-copy { margin-left: 10px; font: inherit; font-family: var(--sans); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--green); background: #fff; border: 1px solid var(--line); padding: 4px 10px; cursor: pointer; }
 .pay-copy:hover { border-color: var(--green); }
 .pay-note { padding: 16px 20px; border-left: 2px solid var(--orange); background: #fff7f3; font-size: .95rem; }
+.field .pay-note { margin: 12px 0 0; color: var(--green); font-weight: 500; }
 .pay-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 .pay-steps { counter-reset: s; list-style: none; padding: 0; margin: 18px 0 24px; }
 .pay-steps li { counter-increment: s; position: relative; padding: 14px 0 14px 46px; border-bottom: 1px solid var(--line); font-size: .98rem; }

@@ -71,14 +71,17 @@ hero: false
               </select><span class="error-msg" aria-live="polite"></span>
               <p class="pay-price" id="i-preco" aria-live="polite" hidden></p></div>
             <div class="field full" id="i-tema-field" hidden><label for="i-tema">Tema das aulas privadas <span class="req">*</span></label><input id="i-tema" name="tema" placeholder="ex.: Excel, Power BI, Contabilidade…" maxlength="120" disabled><span class="error-msg" aria-live="polite"></span></div>
+            <div class="field full"><label for="i-cert">Quer certificado? <span class="req">*</span></label>
+              <select id="i-cert" name="certificado" required><option value="Sim">Sim, quero certificado</option><option value="Não">Não quero certificado</option></select><span class="error-msg" aria-live="polite"></span>
+              <p class="pay-note" id="i-desconto" aria-live="polite" hidden></p></div>
             <div class="field full"><label for="i-doc">Nº do documento de identificação <span class="req">*</span></label><input id="i-doc" name="documento" autocomplete="off" maxlength="40" required><span class="error-msg" aria-live="polite"></span></div>
             <div class="field"><label for="i-data">Data da formação <span class="req">*</span></label><input id="i-data" name="data_formacao" type="date" required><span class="error-msg" aria-live="polite"></span></div>
             <div class="field"><label for="i-hora">Horário da formação <span class="req">*</span></label><input id="i-hora" name="horario" placeholder="ex.: 18h00 – 21h00" maxlength="60" required><span class="error-msg" aria-live="polite"></span></div>
             <div class="full pay-box">
               <h3>Pagamento por transferência bancária</h3>
-              <p>Antes de enviar a inscrição, transfira o valor da formação para esta conta e guarde o comprovativo.</p>
+              <p>Antes de enviar a inscrição, transfira o valor a pagar para esta conta e guarde o comprovativo.</p>
               <dl class="pay-card">
-                <div><dt>Valor</dt><dd data-pay="valor">Escolha a formação</dd></div>
+                <div><dt>Valor a pagar</dt><dd data-pay="valor">Escolha a formação</dd></div>
                 <div class="pay-card__iban"><dt>IBAN</dt><dd><span data-pay="iban">…</span> <button type="button" class="pay-copy" data-copy="iban">Copiar</button></dd></div>
                 <div><dt>Titular</dt><dd data-pay="titular">…</dd></div>
                 <div data-pay-row="banco"><dt>Banco</dt><dd data-pay="banco">…</dd></div>
@@ -111,7 +114,7 @@ hero: false
       <aside class="contact-aside">
         <h3 class="hours__title">Como funciona</h3>
         <ol class="pay-steps">
-          <li><strong>Escolha a formação.</strong> O valor aparece no formulário.</li>
+          <li><strong>Escolha a formação.</strong> O valor aparece no formulário. Se não quiser certificado, tem desconto (exceto nas formações privadas).</li>
           <li><strong>Transfira.</strong> Faça a transferência para o IBAN indicado, com o seu nome no descritivo.</li>
           <li><strong>Envie a inscrição.</strong> Preencha os dados e carregue o comprovativo e o documento de identificação.</li>
           <li><strong>Vaga confirmada.</strong> Validamos o pagamento e confirmamos a sua vaga por e-mail.</li>

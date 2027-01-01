@@ -16,6 +16,7 @@
   if (!form) return;
   var sel = $("#i-curso"), precoEl = $("#i-preco"), btn = $('[type="submit"]', form);
   var temaField = $("#i-tema-field"), temaInput = $("#i-tema");
+  var certSel = $("#i-cert"), descontoEl = $("#i-desconto");
   var payBox = $(".pay-box", form);
 
   /* ---- Validação ---- */
@@ -54,7 +55,7 @@
   var curso = new URLSearchParams(location.search).get("curso");
   if (curso) Array.prototype.forEach.call(sel.options, function (o) { if (o.value === curso) sel.value = curso; });
 
-  var precos = null, promocoes = {};
+  var precos = null, precosSemCert = {}, desconto = "3.000 Kz", promocoes = {};
   var flyers = form.parentNode.querySelectorAll(".course-flyer");
   function atualizar() {
     Array.prototype.forEach.call(flyers, function (f) { f.hidden = f.getAttribute("data-curso") !== sel.value; });
@@ -68,16 +69,25 @@
       precoEl.hidden = false;
     }
     else { precoEl.textContent = "Valor (particulares): " + (v || "a confirmar"); precoEl.hidden = false; }
+    var semCert = certSel.value === "Não";
+    var final = semCert && v ? precosSemCert[sel.value] : v;
+    descontoEl.hidden = !semCert;
+    descontoEl.textContent = !semCert ? "" : plano ? "As formações privadas não têm desconto por não querer certificado." + (v ? " Valor a pagar: " + v + "." : "") : "Sem certificado, tem um desconto de " + desconto + ". " +
+      (!sel.value ? "Escolha a formação para ver o valor a pagar." :
+        final ? "Valor a pagar: " + v + " − " + desconto + " = " + final + "." : "O preço desta formação está por confirmar.");
     $('[data-pay="valor"]', payBox).textContent = !sel.value ? "Escolha a formação" :
-      (v ? v + (promo && promo.ativa ? " (promoção até " + promo.ate + ")" : "") : "A confirmar (contacte-nos antes de pagar)");
+      (final ? final + (semCert ? " (sem certificado)" : "") + (promo && promo.ativa ? " (promoção até " + promo.ate + ")" : "") : "A confirmar (contacte-nos antes de pagar)");
   }
   sel.addEventListener("change", atualizar);
+  certSel.addEventListener("change", atualizar);
   atualizar();
   fetch("/api/inscricao", { headers: { Accept: "application/json" } })
     .then(function (r) { return r.json(); })
     .then(function (j) {
       if (!j || !j.precos) return;
       precos = j.precos;
+      precosSemCert = j.precosSemCertificado || {};
+      desconto = j.descontoSemCertificado || desconto;
       promocoes = j.promocoes || {};
       ["iban", "titular", "banco"].forEach(function (k) { $('[data-pay="' + k + '"]', payBox).textContent = j[k] || ""; });
       $('[data-pay-row="banco"]', payBox).hidden = !j.banco;
