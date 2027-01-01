@@ -38,6 +38,8 @@ function segredo(): string {
 }
 
 function chave_painel(): string { return substr(hash_hmac('sha256', 'painel-reservas', segredo()), 0, 40); }
+/** Chave só de leitura para o relatório mensal (/api/relatorio); não dá acesso ao painel. */
+function chave_relatorio(): string { return substr(hash_hmac('sha256', 'relatorio-mensal', segredo()), 0, 40); }
 function chave_valida(string $k): bool { return $k !== '' && hash_equals(chave_painel(), $k); }
 function url_painel(string $id = '', string $acao = ''): string {
   return 'https://aprendiz2021.com/api/reservas?k=' . chave_painel() . ($id !== '' ? '&id=' . rawurlencode($id) : '')
