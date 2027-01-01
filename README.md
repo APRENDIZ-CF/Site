@@ -42,7 +42,7 @@ seguem por e-mail e, se configurado, são também guardados na Google Drive (pas
 
 ## Relatório mensal da sala (Excel por e-mail)
 No dia 1 de cada mês, por volta das 9h00 de Luanda, a conta Google envia um Excel com os alugueres da sala, de 1 de
-fevereiro até ao fim do mês anterior: reservas confirmadas no site (`/api/relatorio`) e eventos do calendário "Sala de Formação". Para ativar, siga as instruções no topo de
+fevereiro até ao fim do mês anterior: são as reservas confirmadas no site (`/api/relatorio`). Para ativar, siga as instruções no topo de
 `apps-script/RelatorioMensalSala.gs`. A chave de leitura está no fim da Área reservada (/painel).
 Testes: `node --test apps-script/RelatorioMensalSala.test.js`.
 

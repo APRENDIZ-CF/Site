@@ -14,11 +14,7 @@ function partes(d, tz) {
 }
 const SEMANA = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 };
 const luanda = (s) => new Date(s.replace(" ", "T") + ":00+01:00");
-const evento = (ini, fim, titulo, desc = "") => ({
-  isAllDayEvent: () => false, getStartTime: () => luanda(ini), getEndTime: () => luanda(fim), getTitle: () => titulo, getDescription: () => desc,
-});
-
-function ambiente({ agora, eventos = [], semCalendario = false, fusoProjeto = "Africa/Luanda", falhaExport = false, site = [], siteEstado = 200, chave = "chave-de-teste" }) {
+function ambiente({ agora, falhaExport = false, site = [], siteEstado = 200, chave = "chave-de-teste" }) {
   const r = { folhas: [], emails: [], lixo: [], pedidos: [], gatilhos: [{ getHandlerFunction: () => "outra" }] };
   class Data extends Date { constructor(...a) { a.length ? super(...a) : super(agora.getTime()); } }
   function folha(nome) {
@@ -48,17 +44,12 @@ function ambiente({ agora, eventos = [], semCalendario = false, fusoProjeto = "A
   }
   const ctx = vm.createContext({
     Date: Data,
-    Session: { getScriptTimeZone: () => fusoProjeto },
     Utilities: {
       formatDate: (d, tz, f) => {
         const p = partes(d, tz);
         return f.replace(/yyyy|MM|M|dd|HH|mm|u/g, (k) => ({ yyyy: p.year, MM: p.month, M: String(+p.month), dd: p.day, HH: p.hour, mm: p.minute, u: SEMANA[p.weekday] })[k]);
       },
-      parseDate: (s) => luanda(s),
     },
-    CalendarApp: { getCalendarsByName: () => semCalendario ? [] : [{
-      getEvents: (de, ate) => eventos.filter((e) => e.isAllDayEvent() || (e.getEndTime() > de && e.getStartTime() < ate)),
-    }] },
     SpreadsheetApp: { flush() {}, create: () => { const s1 = folha("Sheet1"); return { getId: () => "ID", getSheets: () => [s1], insertSheet: folha, setSpreadsheetLocale: (l) => { r.locale = l; } }; } },
     UrlFetchApp: { fetch: (u, o) => {
       r.pedidos.push([u, o]);
@@ -106,32 +97,31 @@ test("período: usa a data de Luanda (00:30 de dia 1 ainda é dia 31 em UTC)", (
   assert.equal(periodo("2027-01-01 00:30").ate, "2026-12-31");
 });
 
-const diaInteiro = { isAllDayEvent: () => true, getTitle: () => "Manutenção", getDescription: () => "" };
-const EVENTOS = [
-  evento("2026-12-31 18:00", "2026-12-31 20:00", "Último dia"),                         // quinta, 2 h → 10.000
-  evento("2026-01-31 22:00", "2026-02-01 02:00", "Começa antes do período"),            // fora
-  evento("2026-02-01 08:00", "2026-02-01 10:00", "Reservado – Ana", "Reserva site: 1\nCliente: Ana\nE-mail: ana@exemplo.ao\nConfirmado em x"), // domingo → 14.000
-  evento("2026-03-07 09:00", "2026-03-07 10:30", "Reservado - Rui", "Reserva site: 2<br>Cliente: <b>Rui</b><br>E-mail: rui@exemplo.ao"),     // sábado, 1,5 h → 2 × 6.000
-  evento("2026-03-09 08:00", "2026-03-09 12:00", "=1+1"),                               // segunda, 4 h → 20.000
-  evento("2027-01-01 00:00", "2027-01-01 02:00", "Depois do período"),                  // fora
+const reserva = (data, inicio, fim, nome, tipo = "pedido") => ({ id: data, tipo, data, inicio, fim, nome, email: tipo === "pedido" ? "c@exemplo.ao" : "" });
+const SITE = [  // fora de ordem, como podem vir do site
+  reserva("2026-12-31", "18:00", "20:00", "Último dia"),             // quinta, 2 h → 10.000
+  reserva("2026-01-31", "08:00", "10:00", "Antes do período"),       // fora
+  reserva("2026-02-01", "08:00", "10:00", "Ana"),                    // domingo, 2 h → 14.000
+  reserva("2026-03-09", "08:00", "12:00", "=1+1", "bloqueio"),       // segunda, 4 h → 20.000
+  reserva("2026-03-07", "09:00", "10:30", "Rui"),                    // sábado, 1,5 h → 2 × 6.000
+  reserva("2027-01-01", "08:00", "10:00", "Depois do período"),      // fora
 ];
-
 test("relatório de 1 de janeiro: linhas, horas, totais e e-mail", () => {
-  const di = { ...diaInteiro, getAllDayStartDate: () => new Date(Date.UTC(2026, 3, 15, 4)) }; // meia-noite em Nova Iorque
-  const r = ambiente({ agora: luanda("2027-01-01 09:00"), eventos: [...EVENTOS, di], fusoProjeto: "America/New_York" });
+  const r = ambiente({ agora: luanda("2027-01-01 09:00"), site: SITE });
   r.ctx.relatorioMensalSala();
   const [a, s] = r.folhas, linha = (f, l, n) => Array.from({ length: n }, (_, i) => f.cel[`${l},${i + 1}`]);
-  assert.deepEqual(linha(a, 4, 12), ["2026-02", "01/02/2026", "Domingo", "08:00", "10:00", 2, "=ROUNDUP(F4,0)", 7000, "=G4*H4", "Ana", "ana@exemplo.ao", "Site"]);
-  assert.deepEqual(linha(a, 5, 12), ["2026-03", "07/03/2026", "Sábado", "09:00", "10:30", 1.5, "=ROUNDUP(F5,0)", 6000, "=G5*H5", "Rui", "rui@exemplo.ao", "Site"]);
-  assert.deepEqual(a.cel["6,10"], { texto: "=1+1" });
-  assert.deepEqual(linha(a, 7, 6), ["2026-04", "15/04/2026", "Quarta", "Dia inteiro", "", 0]);
-  assert.equal(a.cel["8,2"], "31/12/2026");
-  assert.deepEqual(linha(a, 9, 9), ["TOTAL", "", "", "", "", "=SUM(F4:F8)", "=SUM(G4:G8)", "", "=SUM(I4:I8)"]);
+  const pedido = JSON.parse(r.pedidos[0][1].payload);
+  assert.deepEqual(pedido, { chave: "chave-de-teste", de: "2026-02-01", ate: "2026-12-31" });
+  assert.deepEqual(linha(a, 4, 12), ["2026-02", "01/02/2026", "Domingo", "08:00", "10:00", 2, "=ROUNDUP(F4,0)", 7000, "=G4*H4", "Ana", "c@exemplo.ao", "Pedido no site"]);
+  assert.deepEqual(linha(a, 5, 9), ["2026-03", "07/03/2026", "Sábado", "09:00", "10:30", 1.5, "=ROUNDUP(F5,0)", 6000, "=G5*H5"]);
+  assert.deepEqual(linha(a, 6, 12).slice(7), [5000, "=G6*H6", { texto: "=1+1" }, "", "Marcada pela Aprendiz"]);
+  assert.equal(a.cel["7,2"], "31/12/2026");
+  assert.deepEqual(linha(a, 8, 9), ["TOTAL", "", "", "", "", "=SUM(F4:F7)", "=SUM(G4:G7)", "", "=SUM(I4:I7)"]);
   assert.equal(s.cel["12,1"], "2026-12"); assert.equal(s.cel["13,1"], "TOTAL");
   const m = r.emails[0];
-  assert.equal(m.to, "geral@aprendiz2021.com");
+  assert.equal(r.emails.length, 1); assert.equal(m.to, "geral@aprendiz2021.com");
   assert.match(m.subject, /01\/02\/2026 a 31\/12\/2026/);
-  assert.match(m.body, /Alugueres: 5\nHoras: 9,5\nValor estimado: 56\.000 Kz/);
+  assert.match(m.body, /Alugueres: 4\nHoras: 9,5\nValor estimado: 56\.000 Kz/);
   assert.equal(m.attachments[0].nome, "Relatório aluguer sala – 2026-02-01 a 2026-12-31.xlsx");
   assert.deepEqual(r.lixo, [["ID", true]]);
   if (process.env.XLSX_JSON) fs.writeFileSync(process.env.XLSX_JSON, JSON.stringify(r.folhas.map((f) => ({ nome: f.nome, cel: f.cel, fmt: f.fmt }))));
@@ -143,43 +133,14 @@ test("sem alugueres: envia o relatório a zeros", () => {
   assert.equal(r.folhas[0].cel["4,1"], "TOTAL"); assert.equal(r.folhas[0].cel["4,9"], 0);
   assert.match(r.emails[0].body, /Alugueres: 0\nHoras: 0\nValor estimado: 0 Kz/);
 });
-const reserva = (id, data, inicio, fim, nome, tipo = "pedido") => ({ id, tipo, data, inicio, fim, nome, email: tipo === "pedido" ? "c@exemplo.ao" : "" });
-test("site + calendário: a mesma reserva só conta uma vez", () => {
-  const r = ambiente({ agora: luanda("2027-01-01 09:00"), site: [
-    reserva("a1", "2026-12-19", "08:00", "11:00", "Rita"),                 // sábado, só no site → 18.000
-    reserva("a2", "2026-12-20", "09:00", "10:00", "Telefone", "bloqueio"), // domingo, igual no calendário → 7.000
-    reserva("a3", "2026-12-21", "09:00", "11:00", "Nuno"),                 // segunda, mudada de hora no calendário → 10.000
-  ], eventos: [
-    evento("2026-12-20 09:00", "2026-12-20 10:00", "Reservado"),
-    evento("2026-12-21 14:00", "2026-12-21 16:00", "Reservado – Nuno", "Reserva site: a3\nCliente: Nuno"),
-    evento("2026-12-22 08:00", "2026-12-22 09:00", "Só no calendário"),    // terça → 5.000
-  ] });
-  r.ctx.relatorioMensalSala();
-  const a = r.folhas[0];
-  assert.deepEqual([4, 5, 6, 7].map((l) => a.cel[l + ",12"]), ["Site", "Site (marcada pela Aprendiz)", "Site", "Calendário"]);
-  assert.equal(a.cel["8,1"], "TOTAL");
-  assert.match(r.emails[0].body, /^Segue[^]*Alugueres: 4\nHoras: 7\nValor estimado: 40\.000 Kz/);
-});
-test("horários que só se cruzam: contam os dois, com aviso", () => {
-  const r = ambiente({ agora: luanda("2027-01-01 09:00"), site: [reserva("a1", "2026-12-21", "09:00", "11:00", "Nuno")],
-    eventos: [evento("2026-12-21 10:00", "2026-12-21 12:00", "Outro")] });
-  r.ctx.relatorioMensalSala();
-  assert.match(r.emails[0].body, /^ATENÇÃO: em 21\/12\/2026 há dois alugueres[^]*Alugueres: 2/);
-});
-test("site em baixo ou chave por colar: segue o calendário, marcado como INCOMPLETO", () => {
+test("site em baixo ou chave por colar: avisa por e-mail, sem Excel, e não agenda", () => {
   for (const x of [{ siteEstado: 500 }, { chave: "" }]) {
-    const r = ambiente({ agora: luanda("2027-01-01 09:00"), eventos: EVENTOS, ...x });
-    r.ctx.relatorioMensalSala();
-    assert.match(r.emails[0].subject, /^INCOMPLETO – /); assert.match(r.emails[0].body, /^ATENÇÃO: faltam as reservas confirmadas no site/);
+    const r = ambiente({ agora: luanda("2027-01-01 09:00"), site: SITE, ...x });
+    assert.throws(() => r.ctx.relatorioMensalSala());
+    assert.equal(r.emails.length, 1); assert.match(r.emails[0].subject, /não foi possível criar/); assert.equal(r.emails[0].attachments, undefined);
+    assert.equal(r.folhas.length, 0);
     assert.throws(() => r.ctx.instalarRelatorioMensal()); assert.equal(r.gatilhos.length, 1);
   }
-});
-test("sem o calendário: usa o site e avisa; sem nenhum dos dois, erro e nada enviado", () => {
-  const r = ambiente({ agora: luanda("2027-01-01 09:00"), semCalendario: true, site: [reserva("a1", "2026-12-21", "09:00", "11:00", "Nuno")] });
-  r.ctx.relatorioMensalSala();
-  assert.match(r.emails[0].body, /^ATENÇÃO: esta conta Google não tem o calendário[^]*Alugueres: 1/);
-  const s = ambiente({ agora: luanda("2027-01-01 09:00"), semCalendario: true, siteEstado: 500 });
-  assert.throws(() => s.ctx.relatorioMensalSala(), /nem o site nem o calendário/); assert.equal(s.emails.length, 0);
 });
 test("falha a exportar: a folha temporária vai na mesma para o lixo e nada é enviado", () => {
   const r = ambiente({ agora: luanda("2027-02-01 09:00"), falhaExport: true });

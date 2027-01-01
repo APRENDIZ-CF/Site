@@ -2,15 +2,14 @@
  * Aprendiz – relatório mensal do aluguer da sala (Excel por e-mail)
  *
  * No dia 1 de cada mês, por volta das 9h00 de Luanda, envia um Excel com os alugueres da sala,
- * de 1 de fevereiro até ao último dia do mês anterior. Junta duas fontes, sem contar duas vezes:
- *   - as reservas confirmadas na Área reservada do site;
- *   - os eventos do Google Calendar "Sala de Formação" desta conta (se o calendário existir).
+ * de 1 de fevereiro até ao último dia do mês anterior. Os dados são as reservas confirmadas na
+ * Área reservada do site (não usa o Google Calendar).
  *
  *   Execução de 1 de janeiro de 2027   → 01/02/2026 a 31/12/2026
  *   Execução de 1 de fevereiro de 2027 → 01/02/2026 a 31/01/2027 (ciclo completo)
  *   Execução de 1 de março de 2027     → 01/02/2027 a 28/02/2027 (começa um ciclo novo)
  *
- * COMO ATIVAR (depois de o site estar atualizado, com a conta Google da Aprendiz que tem o calendário):
+ * COMO ATIVAR (depois de o site estar atualizado, com a conta Google da Aprendiz):
  *  1. Em aprendiz2021.com/painel, no fim da página, abra "Chave do relatório mensal" e copie a chave.
  *  2. Abra https://script.google.com e clique em "Novo projeto". Apague o que lá estiver e cole TODO este código.
  *  3. Na linha RELATORIO_CHAVE_SITE, troque o texto entre aspas pela chave copiada, e guarde.
@@ -20,7 +19,6 @@
  */
 var RELATORIO_CHAVE_SITE = "COLE-AQUI-A-CHAVE-DO-PAINEL";
 var RELATORIO_SITE = "https://aprendiz2021.com/api/relatorio";
-var RELATORIO_CALENDARIO = "Sala de Formação";
 var RELATORIO_FUSO = "Africa/Luanda";
 var RELATORIO_PARA = "geral@aprendiz2021.com";
 var RELATORIO_MES_INICIO = 2;                                            // 2 = fevereiro
@@ -40,7 +38,15 @@ function instalarRelatorioMensal() {
 /** Cria o Excel e envia-o para RELATORIO_PARA. */
 function relatorioMensalSala() {
   var p = periodoRelatorio(new Date());
-  var dados = juntarRelatorio(p), linhas = dados.linhas;
+  var linhas;
+  try { linhas = reservasDoSite(p); } catch (err) {
+    MailApp.sendEmail({
+      to: RELATORIO_PARA, name: "Aprendiz – Consultoria & Formação", subject: "Relatório do aluguer da sala: não foi possível criar",
+      body: "Não foi possível ler as reservas do site: " + err.message + ".\n\n" +
+        "Depois de resolver, abra o projeto em script.google.com e execute \"relatorioMensalSala\" para receber o relatório.",
+    });
+    throw err;
+  }
   var nome = "Relatório aluguer sala – " + p.de + " a " + p.ate;
   var periodo = dataPt(p.de) + " a " + dataPt(p.ate);
 
@@ -58,12 +64,12 @@ function relatorioMensalSala() {
   linhas.forEach(function (l) { horas += l.horas; valor += Math.ceil(l.horas) * l.preco; });
   MailApp.sendEmail({
     to: RELATORIO_PARA, name: "Aprendiz – Consultoria & Formação",
-    subject: (dados.incompleto ? "INCOMPLETO – " : "") + "Relatório do aluguer da sala de formação – " + periodo,
-    body: dados.avisos.map(function (a) { return "ATENÇÃO: " + a + "\n\n"; }).join("") + "Segue em anexo o relatório do aluguer da sala de formação (" + periodo + ").\n\n" +
+    subject: "Relatório do aluguer da sala de formação – " + periodo,
+    body: "Segue em anexo o relatório do aluguer da sala de formação (" + periodo + ").\n\n" +
       "Alugueres: " + linhas.length + "\nHoras: " + String(Math.round(horas * 100) / 100).replace(".", ",") +
       "\nValor estimado: " + String(valor).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " Kz\n\n" +
-      "Fontes: reservas confirmadas no site e Google Calendar \"" + RELATORIO_CALENDARIO + "\". O valor usa os preços por hora do site e, como no site, " +
-      "cada hora iniciada conta como hora completa. Os eventos de dia inteiro aparecem na lista com 0 horas.",
+      "Fonte: reservas confirmadas na Área reservada do site. O valor usa os preços por hora do site e, como no site, " +
+      "cada hora iniciada conta como hora completa.",
     attachments: [xlsx],
   });
 }
@@ -81,38 +87,7 @@ function periodoRelatorio(hoje) {
   return { de: meses[0] + "-01", ate: meses[meses.length - 1] + "-" + doisDigitos(ultimo), meses: meses };
 }
 
-/** Junta site e calendário. Se uma das fontes falhar, o relatório segue com um aviso bem visível. */
-function juntarRelatorio(p) {
-  var avisos = [], incompleto = false, site = [], cal = null;
-  try { site = reservasDoSite(p); } catch (err) {
-    incompleto = true;
-    avisos.push("faltam as reservas confirmadas no site, que não foi possível ler (" + err.message + ").");
-  }
-  cal = linhasCalendario(p);
-  if (!cal) {
-    if (incompleto) throw new Error("Não foi possível ler nem o site nem o calendário \"" + RELATORIO_CALENDARIO + "\".");
-    avisos.push("esta conta Google não tem o calendário \"" + RELATORIO_CALENDARIO + "\"; o relatório só tem as reservas do site.");
-    cal = [];
-  }
-  // A mesma reserva pode estar nos dois lados: fica a do site.
-  var linhas = site.concat(cal.filter(function (c) {
-    return !site.some(function (s) {
-      return (c.id && c.id === s.id) || (c.data === s.data && c.inicio === s.inicio && c.fim === s.fim);
-    });
-  })).sort(function (x, y) { return (x.data + x.inicio) < (y.data + y.inicio) ? -1 : 1; });
-  // Horários que se cruzam sem serem iguais: não se adivinha qual vale, avisa-se.
-  linhas.forEach(function (x, i) {
-    linhas.slice(i + 1).forEach(function (y) {
-      if (x.horas && y.horas && x.data === y.data && y.inicio < x.fim) {
-        avisos.push("em " + dataPt(x.data) + " há dois alugueres no mesmo horário (" + x.inicio + "–" + x.fim + " " + x.cliente + " e " +
-          y.inicio + "–" + y.fim + " " + y.cliente + "). Foram contados os dois; confirme se é a mesma reserva.");
-      }
-    });
-  });
-  return { linhas: linhas, avisos: avisos, incompleto: incompleto };
-}
-
-/** Reservas confirmadas no site (guardadas na Hostinger). */
+/** Reservas confirmadas no site (guardadas na Hostinger), por ordem de data. */
 function reservasDoSite(p) {
   if (RELATORIO_CHAVE_SITE.indexOf("COLE-AQUI") === 0) throw new Error("falta colar a chave na linha RELATORIO_CHAVE_SITE");
   var resp = UrlFetchApp.fetch(RELATORIO_SITE, {
@@ -125,44 +100,10 @@ function reservasDoSite(p) {
   return j.reservas.map(function (r) {
     var dow = new Date(r.data + "T00:00:00Z").getUTCDay();
     var min = function (h) { return Number(h.slice(0, 2)) * 60 + Number(h.slice(3)); };
-    return { id: r.id, data: r.data, dia: RELATORIO_DIAS[dow], inicio: r.inicio, fim: r.fim,
+    return { data: r.data, dia: RELATORIO_DIAS[dow], inicio: r.inicio, fim: r.fim,
       horas: Math.round((min(r.fim) - min(r.inicio)) / 60 * 100) / 100, preco: precoRelatorio(dow),
-      cliente: r.nome, email: r.email, origem: r.tipo === "pedido" ? "Site" : "Site (marcada pela Aprendiz)" };
-  });
-}
-
-/** Eventos do calendário que começam dentro do período; null se a conta não tiver o calendário. */
-function linhasCalendario(p) {
-  var cals = CalendarApp.getCalendarsByName(RELATORIO_CALENDARIO), DIA = 86400000;
-  if (!cals.length) return null;
-  var de = Utilities.parseDate(p.de + " 00:00", RELATORIO_FUSO, "yyyy-MM-dd HH:mm");
-  var ate = Utilities.parseDate(p.ate + " 00:00", RELATORIO_FUSO, "yyyy-MM-dd HH:mm");
-  // Procura com folga e filtra pela data de início: o Google também devolve eventos que só tocam no período.
-  return cals[0].getEvents(new Date(de.getTime() - DIA), new Date(ate.getTime() + 2 * DIA))
-    .map(linhaRelatorio)
-    .filter(function (l) { return l.data >= p.de && l.data <= p.ate; });
-}
-
-function linhaRelatorio(ev) {
-  var diaInteiro = ev.isAllDayEvent();
-  var ini = diaInteiro ? ev.getAllDayStartDate() : ev.getStartTime(), fim = diaInteiro ? null : ev.getEndTime();
-  // O Google dá as datas de dia inteiro à meia-noite do fuso do projeto, não do de Luanda.
-  var fuso = diaInteiro ? Session.getScriptTimeZone() : RELATORIO_FUSO;
-  // Um evento editado à mão no Google Calendar pode ficar com a descrição em HTML.
-  var desc = (ev.getDescription() || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "");
-  var dow = Number(Utilities.formatDate(ini, fuso, "u")) % 7;  // 0 = domingo
-  return {
-    id: ((desc.match(/Reserva site: (\S+)/) || [])[1] || ""),
-    data: Utilities.formatDate(ini, fuso, "yyyy-MM-dd"),
-    dia: RELATORIO_DIAS[dow],
-    inicio: diaInteiro ? "Dia inteiro" : Utilities.formatDate(ini, fuso, "HH:mm"),
-    fim: diaInteiro ? "" : Utilities.formatDate(fim, fuso, "HH:mm"),
-    horas: diaInteiro ? 0 : Math.round((fim - ini) / 36e5 * 100) / 100,
-    preco: precoRelatorio(dow),
-    cliente: ((desc.match(/Cliente: (.*)/) || [])[1] || ev.getTitle().replace(/^Reservado\s*[–-]\s*/, "")).trim(),
-    email: ((desc.match(/E-mail: (.*)/) || [])[1] || "").trim(),
-    origem: desc.indexOf("Reserva site:") !== -1 ? "Site" : "Calendário",
-  };
+      cliente: r.nome, email: r.email, origem: r.tipo === "pedido" ? "Pedido no site" : "Marcada pela Aprendiz" };
+  }).sort(function (x, y) { return (x.data + x.inicio) < (y.data + y.inicio) ? -1 : 1; });
 }
 
 function preencherRelatorio(ss, periodo, meses, linhas) {
